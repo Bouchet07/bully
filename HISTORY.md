@@ -1,14 +1,14 @@
-# Bully — Elo & Speed Progression History
+# Bully — Release Milestone History
 
-This file tracks every version milestone and significant performance/strength commit of **Bully**.
+This ledger records **tagged version milestones (`v*`)** of **Bully** and their globally anchored **Ordo** ratings (`v0.1.0` anchored at `0.0` Elo).
 
-- **Speed (`bench`)**: Relative `%` speedups are measured via counterbalanced interleaved A/B runs (`python3 scripts/bench_ab.py`) so results remain invariant to laptop battery state or CPU thermal drift.
-- **Strength (`Elo`)**: Measured head-to-head via **Fastchess** pentanomial SPRT (`books/noob_3moves.epd`) and globally anchored via **Ordo** (`v0.1.0` anchored at `0.0` Elo).
+- **Atomic commit metrics (Single Source of Truth)**: Individual commit gains live directly in Git commit message trailers (`Bench: <nodes>`, `Speedup: +XX.X%` from counterbalanced `scripts/bench_ab.py`, and `Elo: +<diff> +/- <err>` from `scripts/sprt.py`) and are compiled automatically into GitHub Releases by `scripts/release_notes.py`.
+- **Hardware-independent records**: Battery- or machine-dependent absolute NPS numbers are intentionally omitted; only deterministic `bench` node counts and relative A/B `%` speedups are recorded.
 
 ---
 
-## Progression Ledger
+## Version Milestones
 
-| Version / Commit | Summary | `bench` Nodes | Ref NPS (Clang 22 / GCC 16) | Match / SPRT Result | Cumulative Ordo Elo |
-| :--- | :--- | ---: | ---: | :--- | ---: |
-| **`v0.1.0`** (`9963431`) | Baseline playable UCI engine: bitboards with on-the-fly slider rays, full legal movegen (Perft-verified), deterministic seeded legal mover, `d`/`perft`/`bench` | `15,001,507` | `10.60M` / `8.65M` | Baseline anchor | **`0.0`** |
+| Version | Milestone Summary | `bench` Nodes | Cumulative Ordo Elo | Notes |
+| :--- | :--- | ---: | ---: | :--- |
+| **`v0.1.0`** | Baseline playable UCI engine: bitboards with on-the-fly slider rays, Perft-verified legal movegen, seeded legal mover, `d`/`perft`/`bench` | `15,001,507` | **`0.0`** | Initial rating anchor |

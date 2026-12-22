@@ -177,24 +177,19 @@ Every feature below represents one (or more) isolated future atomic commits:
 - Every new module or bug fix must include or update unit tests in `tests/`.
 - Any change to `position` or `movegen` must pass the full Perft test suite with exact node counts.
 
-### 2. Speed & Determinism (`bench`)
-- Run `./build/bully bench` before and after performance commits (`perf`) or refactors (`refactor`).
-- A pure `refactor` or `perf` commit that does not intentionally change search/evaluation behavior **must produce the exact same `bench` node count** as before while demonstrating stable or improved NPS.
+### 2. Speed & Determinism (`bench` & `scripts/bench_ab.py`)
+- Run `python3 scripts/bench_ab.py` (counterbalanced interleaved `Base` vs `Patch` runs) for performance commits (`perf`) or refactors (`refactor`).
+- Never record machine- or battery-dependent absolute NPS numbers in `HISTORY.md` or commit messages; record only deterministic `Bench: <nodes>` and relative `Speedup: +<pct>%` (from `bench_ab.py`).
+- A pure `refactor` or `perf` commit that does not intentionally change search/evaluation behavior **must produce the exact same `bench` node count** as before.
 
 ### 3. Playing Strength (**Fastchess** + **Ordo** + `HISTORY.md`)
-- **Fastchess (SPRT Gatekeeper)**:
-  - Head-to-head testing between `base` and `patch` binaries using an opening book (e.g., `books/noob_3moves.epd`), `-repeat -recover`, and pentanomial SPRT.
+- **Fastchess (SPRT Gatekeeper — `scripts/sprt.py`)**:
+  - Head-to-head testing between `base` and `patch` binaries using `books/noob_3moves.epd`, `-repeat -recover`, and pentanomial SPRT.
   - Typical bounds: wider bounds (e.g., `[0, 10]`) for large early features; tighter bounds (e.g., `[0, 5]`) as the engine matures.
   - Non-regression bounds (e.g., `[-5, 0]` or `[-3, 1]`) for simplifications honoring KISS: **if simpler code is equal in Elo, simpler code wins.**
-- **Ordo (Historical Rating Table)**:
-  - Computes global anchored Elo ratings and 95% confidence intervals across tagged versions/milestones from recorded PGNs.
-- **`HISTORY.md` (Mandatory Progression Log)**:
-  - Update `HISTORY.md` at each accepted version/strength/speed milestone with:
-    - Version / Commit reference
-    - Atomic change summary
-    - `bench` nodes & NPS (and % speedup if `perf`)
-    - Fastchess match / SPRT summary (W-L-D, Elo diff, LOS/LLR)
-    - Cumulative Ordo Elo estimate
+- **Single Source of Truth (Commits vs `HISTORY.md`)**:
+  - **Per-commit metrics** (`Bench:`, `Speedup:`, `Elo:`) live exclusively in Git commit message trailers (avoiding manual file edits on every atomic commit) and are parsed automatically by `scripts/release_notes.py`.
+  - **`HISTORY.md` (Version Milestones Only)**: Updated **only** when tagging a new release (`v0.1.0`, `v0.2.0`, etc.) with deterministic `bench` nodes and cumulative multi-version **Ordo** Elo ratings (no absolute NPS column).
 
 ### 4. GitHub Actions CI/CD (`.github/workflows/`)
 Keep CI validation and release packaging split into two clean workflows:
@@ -225,8 +220,9 @@ Every commit message must strictly follow **Conventional Commits** in English:
 ```text
 <type>(<optional-scope>): <imperative summary>
 
-[optional body with rationale and metrics]
-Bench: <nodes> (<nps> NPS)
+[optional body with rationale and hardware-independent metrics]
+Bench: <nodes>
+Speedup: +<pct>%
 Elo: +<diff> +/- <err> (<tc>, Fastchess SPRT)
 ```
 
