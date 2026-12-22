@@ -1,0 +1,312 @@
+#pragma once
+
+#include <array>
+#include <cassert>
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+
+namespace bully {
+
+using Bitboard = std::uint64_t;
+using Score = int;
+
+inline constexpr std::size_t MaxMoves = 256;
+inline constexpr int MaxPly = 128;
+
+template <typename Enum>
+    requires std::is_enum_v<Enum>
+[[nodiscard]] constexpr std::size_t to_index(Enum value) noexcept {
+    return static_cast<std::size_t>(std::to_underlying(value));
+}
+
+enum class Color : std::uint8_t { White = 0, Black = 1, Count = 2 };
+
+[[nodiscard]] constexpr Color operator~(Color c) noexcept {
+    return static_cast<Color>(std::to_underlying(c) ^ 1U);
+}
+
+enum class PieceType : std::uint8_t {
+    Pawn = 0,
+    Knight = 1,
+    Bishop = 2,
+    Rook = 3,
+    Queen = 4,
+    King = 5,
+    Count = 6,
+    None = 6
+};
+
+enum class Piece : std::uint8_t {
+    WhitePawn = 0,
+    WhiteKnight = 1,
+    WhiteBishop = 2,
+    WhiteRook = 3,
+    WhiteQueen = 4,
+    WhiteKing = 5,
+    BlackPawn = 6,
+    BlackKnight = 7,
+    BlackBishop = 8,
+    BlackRook = 9,
+    BlackQueen = 10,
+    BlackKing = 11,
+    Count = 12,
+    None = 12
+};
+
+[[nodiscard]] constexpr Piece make_piece(Color c, PieceType pt) noexcept {
+    assert(c != Color::Count && pt != PieceType::None);
+    return static_cast<Piece>(std::to_underlying(c) * 6U + std::to_underlying(pt));
+}
+
+[[nodiscard]] constexpr Color color_of(Piece p) noexcept {
+    assert(p != Piece::None);
+    return static_cast<Color>(std::to_underlying(p) / 6U);
+}
+
+[[nodiscard]] constexpr PieceType type_of(Piece p) noexcept {
+    assert(p != Piece::None);
+    return static_cast<PieceType>(std::to_underlying(p) % 6U);
+}
+
+enum class File : std::uint8_t {
+    A = 0,
+    B = 1,
+    C = 2,
+    D = 3,
+    E = 4,
+    F = 5,
+    G = 6,
+    H = 7,
+    Count = 8
+};
+
+enum class Rank : std::uint8_t {
+    R1 = 0,
+    R2 = 1,
+    R3 = 2,
+    R4 = 3,
+    R5 = 4,
+    R6 = 5,
+    R7 = 6,
+    R8 = 7,
+    Count = 8
+};
+
+// clang-format off
+enum class Square : std::uint8_t {
+    A1 = 0,  B1, C1, D1, E1, F1, G1, H1,
+    A2 = 8,  B2, C2, D2, E2, F2, G2, H2,
+    A3 = 16, B3, C3, D3, E3, F3, G3, H3,
+    A4 = 24, B4, C4, D4, E4, F4, G4, H4,
+    A5 = 32, B5, C5, D5, E5, F5, G5, H5,
+    A6 = 40, B6, C6, D6, E6, F6, G6, H6,
+    A7 = 48, B7, C7, D7, E7, F7, G7, H7,
+    A8 = 56, B8, C8, D8, E8, F8, G8, H8,
+    Count = 64,
+    None = 64
+};
+// clang-format on
+
+[[nodiscard]] constexpr bool is_valid_square(Square sq) noexcept {
+    return std::to_underlying(sq) < std::to_underlying(Square::Count);
+}
+
+[[nodiscard]] constexpr Square make_square(File f, Rank r) noexcept {
+    return static_cast<Square>((std::to_underlying(r) << 3U) | std::to_underlying(f));
+}
+
+[[nodiscard]] constexpr File file_of(Square sq) noexcept {
+    assert(is_valid_square(sq));
+    return static_cast<File>(std::to_underlying(sq) & 7U);
+}
+
+[[nodiscard]] constexpr Rank rank_of(Square sq) noexcept {
+    assert(is_valid_square(sq));
+    return static_cast<Rank>(std::to_underlying(sq) >> 3U);
+}
+
+[[nodiscard]] constexpr Square parse_square(std::string_view text) noexcept {
+    if (text.size() != 2) {
+        return Square::None;
+    }
+    const char f = text[0];
+    const char r = text[1];
+    if (f < 'a' || f > 'h' || r < '1' || r > '8') {
+        return Square::None;
+    }
+    return make_square(static_cast<File>(f - 'a'), static_cast<Rank>(r - '1'));
+}
+
+[[nodiscard]] inline std::string square_to_string(Square sq) {
+    if (!is_valid_square(sq)) {
+        return "-";
+    }
+    const char f = static_cast<char>('a' + std::to_underlying(file_of(sq)));
+    const char r = static_cast<char>('1' + std::to_underlying(rank_of(sq)));
+    return std::string{f, r};
+}
+
+enum class CastlingRights : std::uint8_t {
+    None = 0,
+    WhiteKingside = 1U << 0U,
+    WhiteQueenside = 1U << 1U,
+    BlackKingside = 1U << 2U,
+    BlackQueenside = 1U << 3U,
+    WhiteBoth = WhiteKingside | WhiteQueenside,
+    BlackBoth = BlackKingside | BlackQueenside,
+    All = WhiteBoth | BlackBoth
+};
+
+[[nodiscard]] constexpr CastlingRights operator|(CastlingRights a, CastlingRights b) noexcept {
+    return static_cast<CastlingRights>(std::to_underlying(a) | std::to_underlying(b));
+}
+
+[[nodiscard]] constexpr CastlingRights operator&(CastlingRights a, CastlingRights b) noexcept {
+    return static_cast<CastlingRights>(std::to_underlying(a) & std::to_underlying(b));
+}
+
+[[nodiscard]] constexpr CastlingRights operator~(CastlingRights a) noexcept {
+    return static_cast<CastlingRights>(std::to_underlying(a) ^
+                                       std::to_underlying(CastlingRights::All));
+}
+
+constexpr CastlingRights& operator|=(CastlingRights& a, CastlingRights b) noexcept {
+    a = a | b;
+    return a;
+}
+
+constexpr CastlingRights& operator&=(CastlingRights& a, CastlingRights b) noexcept {
+    a = a & b;
+    return a;
+}
+
+[[nodiscard]] constexpr bool has_castling(CastlingRights rights, CastlingRights mask) noexcept {
+    return (rights & mask) != CastlingRights::None;
+}
+
+enum class MoveFlag : std::uint8_t { Normal = 0, Promotion = 1, EnPassant = 2, Castling = 3 };
+
+// 16-bit packed move encoding:
+// Bits  0..5 : origin square (0..63)
+// Bits  6..11: destination square (0..63)
+// Bits 12..13: promotion piece offset (Knight=0, Bishop=1, Rook=2, Queen=3)
+// Bits 14..15: MoveFlag (Normal=0, Promotion=1, EnPassant=2, Castling=3)
+class Move {
+public:
+    Move() = default;
+
+    [[nodiscard]] static constexpr Move none() noexcept { return Move{0}; }
+
+    [[nodiscard]] static constexpr Move make(Square from, Square to,
+                                             MoveFlag flag = MoveFlag::Normal) noexcept {
+        assert(is_valid_square(from) && is_valid_square(to));
+        const auto raw = static_cast<std::uint16_t>(
+            std::to_underlying(from) | (static_cast<std::uint16_t>(std::to_underlying(to)) << 6U) |
+            (static_cast<std::uint16_t>(std::to_underlying(flag)) << 14U));
+        return Move{raw};
+    }
+
+    [[nodiscard]] static constexpr Move make_promotion(Square from, Square to,
+                                                       PieceType promo) noexcept {
+        assert(is_valid_square(from) && is_valid_square(to));
+        assert(promo >= PieceType::Knight && promo <= PieceType::Queen);
+        const auto promo_bits = static_cast<std::uint16_t>(std::to_underlying(promo) -
+                                                           std::to_underlying(PieceType::Knight));
+        const auto raw = static_cast<std::uint16_t>(
+            std::to_underlying(from) | (static_cast<std::uint16_t>(std::to_underlying(to)) << 6U) |
+            (promo_bits << 12U) |
+            (static_cast<std::uint16_t>(std::to_underlying(MoveFlag::Promotion)) << 14U));
+        return Move{raw};
+    }
+
+    [[nodiscard]] constexpr Square from() const noexcept {
+        return static_cast<Square>(data_ & 0x3FU);
+    }
+
+    [[nodiscard]] constexpr Square to() const noexcept {
+        return static_cast<Square>((data_ >> 6U) & 0x3FU);
+    }
+
+    [[nodiscard]] constexpr MoveFlag flag() const noexcept {
+        return static_cast<MoveFlag>((data_ >> 14U) & 0x03U);
+    }
+
+    [[nodiscard]] constexpr PieceType promotion_type() const noexcept {
+        const auto offset = static_cast<std::uint8_t>((data_ >> 12U) & 0x03U);
+        return static_cast<PieceType>(std::to_underlying(PieceType::Knight) + offset);
+    }
+
+    [[nodiscard]] constexpr bool is_none() const noexcept { return data_ == 0U; }
+    [[nodiscard]] constexpr bool is_promotion() const noexcept {
+        return flag() == MoveFlag::Promotion;
+    }
+    [[nodiscard]] constexpr bool is_en_passant() const noexcept {
+        return flag() == MoveFlag::EnPassant;
+    }
+    [[nodiscard]] constexpr bool is_castling() const noexcept {
+        return flag() == MoveFlag::Castling;
+    }
+    [[nodiscard]] constexpr std::uint16_t raw() const noexcept { return data_; }
+
+    constexpr bool operator==(const Move&) const noexcept = default;
+
+    [[nodiscard]] std::string to_uci() const {
+        if (is_none()) {
+            return "0000";
+        }
+        std::string out = square_to_string(from()) + square_to_string(to());
+        if (is_promotion()) {
+            constexpr std::array<char, 4> PromoChars{'n', 'b', 'r', 'q'};
+            const auto idx = static_cast<std::size_t>((data_ >> 12U) & 0x03U);
+            out.push_back(PromoChars[idx]);
+        }
+        return out;
+    }
+
+private:
+    explicit constexpr Move(std::uint16_t raw) noexcept : data_(raw) {}
+
+    std::uint16_t data_;
+};
+
+static_assert(sizeof(Move) == sizeof(std::uint16_t));
+static_assert(std::is_trivially_copyable_v<Move>);
+
+// Fixed-capacity stack-backed move container (zero dynamic heap allocations)
+class MoveList {
+public:
+    constexpr void push_back(Move m) noexcept {
+        assert(size_ < MaxMoves);
+        moves_[size_++] = m;
+    }
+
+    constexpr void clear() noexcept { size_ = 0; }
+
+    [[nodiscard]] constexpr std::size_t size() const noexcept { return size_; }
+    [[nodiscard]] constexpr bool empty() const noexcept { return size_ == 0; }
+
+    [[nodiscard]] constexpr Move operator[](std::size_t idx) const noexcept {
+        assert(idx < size_);
+        return moves_[idx];
+    }
+
+    [[nodiscard]] constexpr Move& operator[](std::size_t idx) noexcept {
+        assert(idx < size_);
+        return moves_[idx];
+    }
+
+    [[nodiscard]] constexpr Move* begin() noexcept { return moves_.data(); }
+    [[nodiscard]] constexpr Move* end() noexcept { return moves_.data() + size_; }
+    [[nodiscard]] constexpr const Move* begin() const noexcept { return moves_.data(); }
+    [[nodiscard]] constexpr const Move* end() const noexcept { return moves_.data() + size_; }
+
+private:
+    std::array<Move, MaxMoves> moves_;
+    std::size_t size_ = 0;
+};
+
+}  // namespace bully
