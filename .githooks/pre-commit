@@ -1,0 +1,70 @@
+#!/bin/sh
+set -eu
+
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR)
+
+if [ -z "$STAGED_FILES" ]; then
+    exit 0
+fi
+
+# 1. Hygiene checks: forbidden directories, binaries, PGNs, and merge conflict markers
+FORBIDDEN=""
+CONFLICTS=""
+CPP_FILES=""
+
+for FILE in $STAGED_FILES; do
+    case "$FILE" in
+        third-party-engines/*|engines/*|results/*|tools/*|*.exe|*.dll|*.o|*.obj|*.pgn)
+            FORBIDDEN="$FORBIDDEN  $FILE\n"
+            ;;
+    esac
+
+    if git show ":$FILE" 2>/dev/null | grep -Eq '^(<<<<<<<|>>>>>>>) '; then
+        CONFLICTS="$CONFLICTS  $FILE\n"
+    fi
+
+    case "$FILE" in
+        *.hpp|*.cpp|*.h|*.cc)
+            CPP_FILES="$CPP_FILES $FILE"
+            ;;
+    esac
+done
+
+if [ -n "$FORBIDDEN" ]; then
+    echo "ERROR: Attempted to commit forbidden or ignored artifacts:" >&2
+    printf "%b" "$FORBIDDEN" >&2
+    exit 1
+fi
+
+if [ -n "$CONFLICTS" ]; then
+    echo "ERROR: Unresolved merge conflict markers found in:" >&2
+    printf "%b" "$CONFLICTS" >&2
+    exit 1
+fi
+
+# 2. Fast non-mutating clang-format check (only when C++ files are staged)
+if [ -n "$CPP_FILES" ]; then
+    CLANG_FORMAT=""
+    if command -v clang-format >/dev/null 2>&1; then
+        CLANG_FORMAT="clang-format"
+    elif [ -x "/c/msys64/ucrt64/bin/clang-format.exe" ]; then
+        CLANG_FORMAT="/c/msys64/ucrt64/bin/clang-format.exe"
+    elif [ -x "C:/msys64/ucrt64/bin/clang-format.exe" ]; then
+        CLANG_FORMAT="C:/msys64/ucrt64/bin/clang-format.exe"
+    fi
+
+    if [ -z "$CLANG_FORMAT" ]; then
+        echo "ERROR: clang-format not found in PATH or C:/msys64/ucrt64/bin." >&2
+        exit 1
+    fi
+
+    # shellcheck disable=SC2086
+    if ! "$CLANG_FORMAT" --dry-run --Werror $CPP_FILES; then
+        echo "" >&2
+        echo "ERROR: C++ formatting check failed. Fix formatting with:" >&2
+        echo "  clang-format -i$CPP_FILES" >&2
+        exit 1
+    fi
+fi
+
+exit 0

@@ -1,0 +1,38 @@
+#!/bin/sh
+set -eu
+
+MSG_FILE="$1"
+SUBJECT=$(grep -v '^#' "$MSG_FILE" | head -n 1 | tr -d '\r')
+
+if [ -z "$SUBJECT" ]; then
+    echo "ERROR: Commit message subject cannot be empty." >&2
+    exit 1
+fi
+
+# Allow standard Git merge commits if needed
+case "$SUBJECT" in
+    Merge\ *) exit 0 ;;
+esac
+
+PATTERN='^(feat|fix|perf|refactor|test|build|ci|docs|style|chore|revert)(\([a-z0-9_-]+\))?!?: [a-z].*[^.]$'
+
+if ! printf '%s\n' "$SUBJECT" | grep -Eq "$PATTERN"; then
+    echo "ERROR: Invalid Conventional Commit subject:" >&2
+    echo "  \"$SUBJECT\"" >&2
+    echo "" >&2
+    echo "Expected format:" >&2
+    echo "  <type>(<optional-scope>): <lowercase imperative summary without trailing period>" >&2
+    echo "" >&2
+    echo "Allowed types: feat, fix, perf, refactor, test, build, ci, docs, style, chore, revert" >&2
+    echo "Example:       feat(search): add alpha-beta pruning" >&2
+    exit 1
+fi
+
+LEN=${#SUBJECT}
+if [ "$LEN" -gt 72 ]; then
+    echo "ERROR: Commit subject is $LEN characters long (maximum is 72):" >&2
+    echo "  \"$SUBJECT\"" >&2
+    exit 1
+fi
+
+exit 0
