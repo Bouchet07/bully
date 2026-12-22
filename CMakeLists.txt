@@ -21,6 +21,13 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 option(BULLY_BUILD_TESTS "Build unit tests" ON)
+option(BULLY_STATIC "Link static runtime where supported" OFF)
+set(BULLY_ARCH "native" CACHE STRING "Target architecture (native, avx2, generic)")
+set_property(CACHE BULLY_ARCH PROPERTY STRINGS "native" "avx2" "generic")
+
+if(BULLY_STATIC AND (MSVC OR CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC"))
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
 
 # Strict warnings and optimization flags scoped only to Bully targets
 add_library(bully_build_options INTERFACE)
@@ -31,13 +38,33 @@ if(MSVC OR CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
         $<$<CONFIG:Release>:/O2 /DNDEBUG>
         $<$<CONFIG:Debug>:/Od /Zi>
     )
+    if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "arm64|ARM64" AND
+       (BULLY_ARCH STREQUAL "native" OR BULLY_ARCH STREQUAL "avx2"))
+        target_compile_options(bully_build_options INTERFACE /arch:AVX2)
+    endif()
 else()
     target_compile_options(bully_build_options INTERFACE
         -Wall -Wextra -Wpedantic -Wshadow -Wconversion
         -Wsign-conversion -Wcast-align -Wunused -Woverloaded-virtual -Werror
-        $<$<CONFIG:Release>:-O3 -march=native -DNDEBUG>
+        $<$<CONFIG:Release>:-O3 -DNDEBUG>
         $<$<CONFIG:Debug>:-O0 -g>
     )
+    if(NOT (APPLE AND CMAKE_OSX_ARCHITECTURES MATCHES ";"))
+        if(APPLE OR CMAKE_SYSTEM_PROCESSOR MATCHES "arm64|aarch64|ARM64|AARCH64")
+            if(BULLY_ARCH STREQUAL "native")
+                target_compile_options(bully_build_options INTERFACE $<$<CONFIG:Release>:-mcpu=native>)
+            endif()
+        elseif(BULLY_ARCH STREQUAL "native")
+            target_compile_options(bully_build_options INTERFACE $<$<CONFIG:Release>:-march=native>)
+        elseif(BULLY_ARCH STREQUAL "avx2")
+            target_compile_options(bully_build_options INTERFACE $<$<CONFIG:Release>:-march=x86-64-v3>)
+        elseif(BULLY_ARCH STREQUAL "generic")
+            target_compile_options(bully_build_options INTERFACE $<$<CONFIG:Release>:-march=x86-64>)
+        endif()
+    endif()
+    if(BULLY_STATIC AND NOT APPLE)
+        target_link_options(bully_build_options INTERFACE -static)
+    endif()
 endif()
 
 # Core engine library (shared between executable and unit tests)

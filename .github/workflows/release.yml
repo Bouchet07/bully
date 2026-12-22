@@ -1,0 +1,162 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    name: Gatekeeper Tests
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure and build tests
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+
+      - name: Run unit and Perft suites
+        run: ctest --test-dir build --output-on-failure
+
+  build-linux:
+    name: Linux (${{ matrix.label }})
+    needs: verify
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - arch: generic
+            label: x86-64
+          - arch: avx2
+            label: x86-64-v3
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build static Linux binary
+        run: |
+          cmake -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBULLY_ARCH=${{ matrix.arch }} \
+            -DBULLY_STATIC=ON \
+            -DBULLY_BUILD_TESTS=OFF
+          cmake --build build --parallel
+          strip build/bully
+          ./build/bully bench 3 | grep "Nodes searched: 402443"
+          cp build/bully bully-linux-${{ matrix.label }}
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bully-linux-${{ matrix.label }}
+          path: bully-linux-${{ matrix.label }}
+
+  build-windows:
+    name: Windows (${{ matrix.label }})
+    needs: verify
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - arch: generic
+            label: x86-64
+          - arch: avx2
+            label: x86-64-v3
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up MSVC environment for clang-cl
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Build standalone Windows binary (Clang + LTO + static CRT)
+        shell: bash
+        run: |
+          cmake -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_COMPILER=clang-cl \
+            -DCMAKE_LINKER=lld-link \
+            -DBULLY_ARCH=${{ matrix.arch }} \
+            -DBULLY_STATIC=ON \
+            -DBULLY_BUILD_TESTS=OFF
+          cmake --build build --parallel
+          ./build/bully.exe bench 3 | grep "Nodes searched: 402443"
+          cp build/bully.exe bully-windows-${{ matrix.label }}.exe
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bully-windows-${{ matrix.label }}
+          path: bully-windows-${{ matrix.label }}.exe
+
+  build-macos:
+    name: macOS (Universal)
+    needs: verify
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build macOS Universal binary (Intel + Apple Silicon)
+        run: |
+          cmake -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64" \
+            -DBULLY_ARCH=generic \
+            -DBULLY_BUILD_TESTS=OFF
+          cmake --build build --parallel
+          strip build/bully
+          ./build/bully bench 3 | grep "Nodes searched: 402443"
+          cp build/bully bully-macos-universal
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bully-macos-universal
+          path: bully-macos-universal
+
+  publish:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-linux, build-windows, build-macos]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout full Git history for release notes
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Generate release notes from Conventional Commits and HISTORY.md
+        run: |
+          python3 scripts/release_notes.py --tag "${GITHUB_REF_NAME}" --output RELEASE_NOTES.md
+          cat RELEASE_NOTES.md
+
+      - name: Download all release binaries
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate SHA256 checksums
+        working-directory: dist
+        run: |
+          chmod +x bully-linux-* bully-macos-*
+          sha256sum bully-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: RELEASE_NOTES.md
+          files: |
+            dist/bully-*
+            dist/SHA256SUMS.txt

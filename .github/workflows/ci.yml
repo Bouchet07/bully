@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux GCC (Release)
+            os: ubuntu-24.04
+            compiler: g++
+            c_compiler: gcc
+            build_type: Release
+          - name: Linux GCC (Debug)
+            os: ubuntu-24.04
+            compiler: g++
+            c_compiler: gcc
+            build_type: Debug
+          - name: Linux Clang (Release)
+            os: ubuntu-24.04
+            compiler: clang++
+            c_compiler: clang
+            build_type: Release
+          - name: macOS Apple Clang (Release)
+            os: macos-latest
+            compiler: clang++
+            c_compiler: clang
+            build_type: Release
+          - name: Windows MSVC (Release)
+            os: windows-latest
+            compiler: cl
+            c_compiler: cl
+            build_type: Release
+          - name: Windows MSVC (Debug)
+            os: windows-latest
+            compiler: cl
+            c_compiler: cl
+            build_type: Debug
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up MSVC Developer Command Prompt
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure CMake
+        shell: bash
+        run: |
+          cmake -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DCMAKE_CXX_COMPILER=${{ matrix.compiler }} \
+            -DCMAKE_C_COMPILER=${{ matrix.c_compiler }} \
+            -DBULLY_ARCH=generic
+
+      - name: Build engine and tests (zero warnings enforced)
+        shell: bash
+        run: cmake --build build --parallel
+
+      - name: Run GoogleTest unit and Perft suites
+        shell: bash
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Verify deterministic bench and perft smoke check
+        shell: bash
+        run: |
+          EXE="./build/bully"
+          if [[ "${{ runner.os }}" == "Windows" ]]; then
+            EXE="./build/bully.exe"
+          fi
+          "$EXE" perft 4 | grep "Nodes searched: 197281"
+          "$EXE" bench 3 | grep "Nodes searched: 402443"
