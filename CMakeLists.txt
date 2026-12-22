@@ -43,6 +43,7 @@ endif()
 # Core engine library (shared between executable and unit tests)
 add_library(bully_core STATIC
     src/bitboard.cpp
+    src/position.cpp
     src/uci.cpp
 )
 target_include_directories(bully_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
@@ -74,6 +75,7 @@ if(BULLY_BUILD_TESTS)
     enable_testing()
     add_executable(tests
         tests/test_bitboard.cpp
+        tests/test_position.cpp
         tests/test_uci.cpp
     )
     target_link_libraries(tests PRIVATE bully_core GTest::gtest_main)
