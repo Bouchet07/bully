@@ -108,6 +108,9 @@ if(BULLY_BUILD_TESTS)
         tests/test_uci.cpp
     )
     target_link_libraries(tests PRIVATE bully_core GTest::gtest_main)
+    if(bully_ipo_supported)
+        set_target_properties(tests PROPERTIES INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
+    endif()
 
     include(GoogleTest)
     gtest_discover_tests(tests)
