@@ -54,8 +54,8 @@ inline constexpr auto CastlingMask = build_castling_mask();
 }
 
 [[nodiscard]] constexpr char piece_to_char(Piece p) noexcept {
-    constexpr std::array<char, 13> Chars{
-        'P', 'N', 'B', 'R', 'Q', 'K', 'p', 'n', 'b', 'r', 'q', 'k', '.',
+    constexpr std::array<char, to_index(Piece::Count)> Chars{
+        '.', 'P', 'N', 'B', 'R', 'Q', 'K', '.', '.', 'p', 'n', 'b', 'r', 'q', 'k', '.',
     };
     return Chars[to_index(p)];
 }

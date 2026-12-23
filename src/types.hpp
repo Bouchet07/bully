@@ -30,46 +30,47 @@ enum class Color : std::uint8_t { White = 0, Black = 1, Count = 2 };
 }
 
 enum class PieceType : std::uint8_t {
-    Pawn = 0,
-    Knight = 1,
-    Bishop = 2,
-    Rook = 3,
-    Queen = 4,
-    King = 5,
-    Count = 6,
-    None = 6
+    None = 0,
+    Pawn = 1,
+    Knight = 2,
+    Bishop = 3,
+    Rook = 4,
+    Queen = 5,
+    King = 6,
+    Count = 7
 };
 
+// Bit 3 encodes color (0 = White, 1 = Black); bits 0..2 encode PieceType (1..6).
+// Piece::None is 0 so empty-square checks compile to a single zero test.
 enum class Piece : std::uint8_t {
-    WhitePawn = 0,
-    WhiteKnight = 1,
-    WhiteBishop = 2,
-    WhiteRook = 3,
-    WhiteQueen = 4,
-    WhiteKing = 5,
-    BlackPawn = 6,
-    BlackKnight = 7,
-    BlackBishop = 8,
-    BlackRook = 9,
-    BlackQueen = 10,
-    BlackKing = 11,
-    Count = 12,
-    None = 12
+    None = 0,
+    WhitePawn = 1,
+    WhiteKnight = 2,
+    WhiteBishop = 3,
+    WhiteRook = 4,
+    WhiteQueen = 5,
+    WhiteKing = 6,
+    BlackPawn = 9,
+    BlackKnight = 10,
+    BlackBishop = 11,
+    BlackRook = 12,
+    BlackQueen = 13,
+    BlackKing = 14,
+    Count = 16
 };
 
 [[nodiscard]] constexpr Piece make_piece(Color c, PieceType pt) noexcept {
-    assert(c != Color::Count && pt != PieceType::None);
-    return static_cast<Piece>(std::to_underlying(c) * 6U + std::to_underlying(pt));
+    assert(c != Color::Count && pt != PieceType::None && pt != PieceType::Count);
+    return static_cast<Piece>((std::to_underlying(c) << 3U) | std::to_underlying(pt));
 }
 
 [[nodiscard]] constexpr Color color_of(Piece p) noexcept {
     assert(p != Piece::None);
-    return static_cast<Color>(std::to_underlying(p) / 6U);
+    return static_cast<Color>(std::to_underlying(p) >> 3U);
 }
 
 [[nodiscard]] constexpr PieceType type_of(Piece p) noexcept {
-    assert(p != Piece::None);
-    return static_cast<PieceType>(std::to_underlying(p) % 6U);
+    return static_cast<PieceType>(std::to_underlying(p) & 7U);
 }
 
 enum class File : std::uint8_t {
@@ -188,13 +189,18 @@ constexpr CastlingRights& operator&=(CastlingRights& a, CastlingRights b) noexce
     return (rights & mask) != CastlingRights::None;
 }
 
-enum class MoveFlag : std::uint8_t { Normal = 0, Promotion = 1, EnPassant = 2, Castling = 3 };
+enum class MoveFlag : std::uint16_t {
+    Normal = 0,
+    Promotion = 1U << 14U,
+    EnPassant = 2U << 14U,
+    Castling = 3U << 14U
+};
 
 // 16-bit packed move encoding:
 // Bits  0..5 : origin square (0..63)
 // Bits  6..11: destination square (0..63)
 // Bits 12..13: promotion piece offset (Knight=0, Bishop=1, Rook=2, Queen=3)
-// Bits 14..15: MoveFlag (Normal=0, Promotion=1, EnPassant=2, Castling=3)
+// Bits 14..15: MoveFlag (pre-shifted mask: Normal, Promotion, EnPassant, Castling)
 class Move {
 public:
     Move() = default;
@@ -206,7 +212,7 @@ public:
         assert(is_valid_square(from) && is_valid_square(to));
         const auto raw = static_cast<std::uint16_t>(
             std::to_underlying(from) | (static_cast<std::uint16_t>(std::to_underlying(to)) << 6U) |
-            (static_cast<std::uint16_t>(std::to_underlying(flag)) << 14U));
+            std::to_underlying(flag));
         return Move{raw};
     }
 
@@ -218,8 +224,7 @@ public:
                                                            std::to_underlying(PieceType::Knight));
         const auto raw = static_cast<std::uint16_t>(
             std::to_underlying(from) | (static_cast<std::uint16_t>(std::to_underlying(to)) << 6U) |
-            (promo_bits << 12U) |
-            (static_cast<std::uint16_t>(std::to_underlying(MoveFlag::Promotion)) << 14U));
+            (promo_bits << 12U) | std::to_underlying(MoveFlag::Promotion));
         return Move{raw};
     }
 
@@ -232,7 +237,7 @@ public:
     }
 
     [[nodiscard]] constexpr MoveFlag flag() const noexcept {
-        return static_cast<MoveFlag>((data_ >> 14U) & 0x03U);
+        return static_cast<MoveFlag>(data_ & (3U << 14U));
     }
 
     [[nodiscard]] constexpr PieceType promotion_type() const noexcept {

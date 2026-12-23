@@ -78,7 +78,7 @@ private:
     void move_piece(Square from, Square to) noexcept;
 
     std::array<Piece, 64> board_;
-    std::array<Bitboard, 12> piece_bb_;
+    std::array<Bitboard, to_index(Piece::Count)> piece_bb_;
     std::array<Bitboard, 2> color_bb_;
     std::array<StateInfo, MaxGamePly> history_;
     std::size_t ply_ = 0;
