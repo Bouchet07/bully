@@ -74,3 +74,7 @@ results/
 tools/
 *.pgn
 
+# Python bytecode
+__pycache__/
+*.py[cod]
+

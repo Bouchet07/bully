@@ -22,6 +22,7 @@ ELO_TRAILER_RE = re.compile(r"^Elo:\s*(.+)$", re.IGNORECASE | re.MULTILINE)
 ELO_NUMBER_RE = re.compile(r"^([+-]?\d+(?:\.\d+)?)")
 SPEEDUP_TRAILER_RE = re.compile(r"^Speedup:\s*(.+)$", re.IGNORECASE | re.MULTILINE)
 BENCH_TRAILER_RE = re.compile(r"^Bench:\s*(.+)$", re.IGNORECASE | re.MULTILINE)
+GAMES_TRAILER_RE = re.compile(r"^Games:\s*(.+)$", re.IGNORECASE | re.MULTILINE)
 
 SECTIONS: list[tuple[str, tuple[str, ...]]] = [
     ("Features", ("feat",)),
@@ -107,6 +108,7 @@ def collect_commits(repo_root: Path, git_range: str) -> list[dict[str, str]]:
         elo_match = ELO_TRAILER_RE.search(body)
         speedup_match = SPEEDUP_TRAILER_RE.search(body)
         bench_match = BENCH_TRAILER_RE.search(body)
+        games_match = GAMES_TRAILER_RE.search(body)
 
         cc = CC_RE.match(subject)
         if cc:
@@ -127,6 +129,7 @@ def collect_commits(repo_root: Path, git_range: str) -> list[dict[str, str]]:
                 "elo": elo_match.group(1).strip() if elo_match else "",
                 "speedup": speedup_match.group(1).strip() if speedup_match else "",
                 "bench": bench_match.group(1).strip() if bench_match else "",
+                "games": games_match.group(1).strip() if games_match else "",
             }
         )
     return commits
@@ -187,6 +190,8 @@ def build_release_notes(repo_root: Path, tag: str) -> str:
             badges: list[str] = []
             if c["elo"]:
                 badges.append(f"**Elo: {c['elo']}**")
+            if c["games"]:
+                badges.append(f"`{c['games']}`")
             if c["speedup"]:
                 badges.append(f"**Speedup: {c['speedup']}**")
             if c["bench"]:
