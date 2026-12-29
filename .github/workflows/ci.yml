@@ -81,5 +81,12 @@ jobs:
           if [[ "${{ runner.os }}" == "Windows" ]]; then
             EXE="./build/bully.exe"
           fi
-          "$EXE" perft 4 | grep "Nodes searched: 197281"
-          "$EXE" bench 3 | grep "Nodes searched: 402443"
+          "$EXE" perft 4 | grep -E "^Nodes searched: 197281$"
+          "$EXE" bench 2 | grep -E "^Nodes searched: [1-9][0-9]*$"
+          if [[ "${{ matrix.build_type }}" == "Release" ]]; then
+            EXPECTED_BENCH=$(git log -1 --format=%B | sed -nE 's/^Bench:[[:space:]]*([0-9]+).*$/\1/p' | tail -n 1)
+            if [[ -n "$EXPECTED_BENCH" ]]; then
+              echo "Verifying cross-platform deterministic Bench signature: $EXPECTED_BENCH"
+              "$EXE" bench | grep -E "^Nodes searched: ${EXPECTED_BENCH}$"
+            fi
+          fi

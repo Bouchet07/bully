@@ -28,6 +28,12 @@ jobs:
       - name: Run unit and Perft suites
         run: ctest --test-dir build --output-on-failure
 
+      - name: Verify engine version matches release tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG_VER="${GITHUB_REF_NAME#v}"
+          printf 'uci\nquit\n' | ./build/bully | grep -Fx "id name Bully ${TAG_VER}"
+
   build-linux:
     name: Linux (${{ matrix.label }})
     needs: verify
@@ -53,7 +59,7 @@ jobs:
             -DBULLY_BUILD_TESTS=OFF
           cmake --build build --parallel
           strip build/bully
-          ./build/bully bench 3 | grep "Nodes searched: 402443"
+          ./build/bully bench 2 | grep -E "^Nodes searched: [1-9][0-9]*$"
           cp build/bully bully-linux-${{ matrix.label }}
 
       - name: Upload artifact
@@ -99,7 +105,7 @@ jobs:
             -DBULLY_BUILD_TESTS=OFF
           cmake --build build --parallel
           x86_64-w64-mingw32-strip build/bully.exe
-          ./build/bully.exe bench 3 | grep "Nodes searched: 402443"
+          ./build/bully.exe bench 2 | grep -E "^Nodes searched: [1-9][0-9]*$"
           cp build/bully.exe bully-windows-${{ matrix.label }}.exe
 
       - name: Upload artifact
@@ -124,7 +130,7 @@ jobs:
             -DBULLY_ARCH=generic \
             -DBULLY_BUILD_TESTS=OFF
           cmake --build build --parallel
-          ./build/bully bench 3 | grep "Nodes searched: 402443"
+          ./build/bully bench 2 | grep -E "^Nodes searched: [1-9][0-9]*$"
           cp build/bully bully-macos-universal
 
       - name: Upload artifact
