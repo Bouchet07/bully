@@ -2,6 +2,8 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
+
 namespace bully {
 namespace {
 
@@ -91,6 +93,30 @@ TEST(PositionTest, CastlingPromotionAndIllegalPinnedMove) {
     const Move illegal = Move::make(Square::E2, Square::F4);
     EXPECT_FALSE(pos.make_move(illegal));
     EXPECT_EQ(pos.to_fen(), PinFen);
+}
+
+TEST(PositionTest, SupportsLongGameHistoryBeyondThousandPlies) {
+    constexpr std::string_view EndgameFen = "4k3/8/8/8/8/8/8/R3K3 w - - 0 1";
+    Position pos;
+    ASSERT_TRUE(pos.set_fen(EndgameFen));
+
+    const std::array<Move, 4> cycle{
+        Move::make(Square::A1, Square::A2),
+        Move::make(Square::E8, Square::D8),
+        Move::make(Square::A2, Square::A1),
+        Move::make(Square::D8, Square::E8),
+    };
+
+    constexpr std::size_t TotalPlies = 1400;
+    for (std::size_t i = 0; i < TotalPlies; ++i) {
+        ASSERT_TRUE(pos.make_move(cycle[i % cycle.size()]));
+    }
+    EXPECT_EQ(pos.halfmove_clock(), static_cast<int>(TotalPlies));
+
+    for (std::size_t i = TotalPlies; i > 0; --i) {
+        pos.unmake_move(cycle[(i - 1) % cycle.size()]);
+    }
+    EXPECT_EQ(pos.to_fen(), EndgameFen);
 }
 
 }  // namespace

@@ -13,7 +13,7 @@ namespace bully {
 inline constexpr std::string_view StartFen =
     "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
-inline constexpr std::size_t MaxGamePly = 1024;
+inline constexpr std::size_t MaxGamePly = 2048;
 
 // Irreversible state snapshot pushed/popped by make_move / unmake_move
 struct StateInfo {
