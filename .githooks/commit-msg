@@ -35,4 +35,35 @@ if [ "$LEN" -gt 72 ]; then
     exit 1
 fi
 
+# Guardrails for commits modifying engine source files (src/)
+if git diff --cached --name-only --diff-filter=ACMR | grep -q '^src/'; then
+    BODY=$(grep -v '^#' "$MSG_FILE" | tail -n +2 | tr -d '\r')
+
+    if ! printf '%s\n' "$BODY" | grep -qi '^Bench:[[:space:]]*[0-9]'; then
+        echo "ERROR: Missing 'Bench: <nodes>' trailer for changes in src/." >&2
+        echo "Compile the latest code first so Git can attach 'Bench:' automatically:" >&2
+        echo "  cmake --build build" >&2
+        exit 1
+    fi
+
+    case "$SUBJECT" in
+        perf:*|perf\(*\):*)
+            if ! printf '%s\n' "$BODY" | grep -qi '^Speedup:'; then
+                echo "ERROR: 'perf' commit touching src/ is missing a 'Speedup:' measurement." >&2
+                echo "Run the A/B speed benchmark first (auto-attached on commit):" >&2
+                echo "  python3 scripts/bench_ab.py" >&2
+                exit 1
+            fi
+            ;;
+        feat\(search\):*|feat\(eval\):*)
+            if ! printf '%s\n' "$BODY" | grep -qi '^Elo:'; then
+                echo "ERROR: '$SUBJECT' is missing an 'Elo:' measurement." >&2
+                echo "Run Fastchess first (auto-attached on commit):" >&2
+                echo "  python3 scripts/sprt.py" >&2
+                exit 1
+            fi
+            ;;
+    esac
+fi
+
 exit 0

@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+
+rm -f results/pending_trailers.txt
+exit 0

@@ -39,18 +39,20 @@ Run `./build/bully` to start the UCI loop:
 
 ## Benchmarking & Strength Testing (`scripts/`)
 
-Both helper scripts are cross-platform and use only the Python 3 standard library:
+All helper scripts use only the Python 3 standard library and automatically compile/cache `HEAD` (or tagged releases) from Git — no manual baseline binary management is needed:
 
 ```bash
-# Snapshot current build as the baseline binary
-python3 scripts/sprt.py --save-base v0.1.0
+# Measure relative % speedup against HEAD (stages `Speedup:` for next commit)
+python3 scripts/bench_ab.py
 
-# Counterbalanced A/B speed benchmark (battery & thermal-drift resilient)
-python3 scripts/bench_ab.py --runs 5
+# Run Fastchess pentanomial SPRT match against HEAD (stages `Elo:` & `Games:` for next commit)
+python3 scripts/sprt.py --elo0 0 --elo1 10 --tc 4+0.04
 
-# Run Fastchess pentanomial SPRT match + Ordo rating calculation
-python3 scripts/sprt.py --patch-name my_feature --elo0 0 --elo1 10 --tc 4+0.04
+# Compute unbiased multi-version Ordo rating table across v* tags for HISTORY.md
+python3 scripts/ordo_history.py --rounds 200 --tc 4+0.04
 ```
+
+When committing changes under `src/`, `.githooks/prepare-commit-msg` automatically attaches `Bench: <nodes>` and any staged `Speedup:` or `Elo:` trailers, while `.githooks/commit-msg` blocks accidental `perf` or `feat(search/eval)` commits missing measurements.
 
 See [AGENTS.md](AGENTS.md) for full architectural guidelines, coding conventions, and Git hook rules.
 

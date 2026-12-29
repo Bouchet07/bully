@@ -1,0 +1,91 @@
+#!/bin/sh
+set -eu
+
+MSG_FILE="$1"
+COMMIT_SOURCE="${2:-}"
+
+case "$COMMIT_SOURCE" in
+    merge|squash) exit 0 ;;
+esac
+
+if ! git diff --cached --name-only --diff-filter=ACMR | grep -q '^src/'; then
+    exit 0
+fi
+
+if [ -d "/c/msys64/ucrt64/bin" ]; then
+    PATH="/c/msys64/ucrt64/bin:$PATH"
+    export PATH
+fi
+
+ADD_LINES=""
+
+# 1. Attach pending Speedup:/Elo:/Games: trailers matching current HEAD
+PENDING_FILE="results/pending_trailers.txt"
+if [ -f "$PENDING_FILE" ]; then
+    HEAD_SHA=$(git rev-parse HEAD 2>/dev/null || true)
+    STAMP=$(sed -n 's/^# HEAD=//p' "$PENDING_FILE" | tr -d '\r' | head -n 1)
+    if [ -n "$HEAD_SHA" ] && [ "$STAMP" = "$HEAD_SHA" ]; then
+        while IFS= read -r RAW_LINE || [ -n "$RAW_LINE" ]; do
+            LINE=$(printf '%s' "$RAW_LINE" | tr -d '\r')
+            case "$LINE" in
+                ""|\#*) continue ;;
+            esac
+            KEY="${LINE%%:*}"
+            if ! grep -qi "^${KEY}:" "$MSG_FILE"; then
+                ADD_LINES="${ADD_LINES}${LINE}
+"
+            fi
+        done < "$PENDING_FILE"
+    fi
+fi
+
+# 2. Compute deterministic Bench: <nodes> automatically if not already present
+if ! grep -qi '^Bench:' "$MSG_FILE"; then
+    BIN=""
+    if [ -x "./build/bully.exe" ]; then
+        BIN="./build/bully.exe"
+    elif [ -x "./build/bully" ]; then
+        BIN="./build/bully"
+    fi
+
+    if [ -n "$BIN" ]; then
+        STALE=0
+        for SRC_FILE in $(git diff --cached --name-only --diff-filter=ACMR -- 'src/'); do
+            if [ -f "$SRC_FILE" ] && [ "$SRC_FILE" -nt "$BIN" ]; then
+                STALE=1
+                break
+            fi
+        done
+
+        if [ "$STALE" -eq 0 ]; then
+            NODES=$("$BIN" bench 2>/dev/null | tr -d '\r' | sed -n 's/^Nodes searched:[[:space:]]*\([0-9][0-9]*\).*$/\1/p' | head -n 1)
+            if [ -n "$NODES" ]; then
+                ADD_LINES="${ADD_LINES}Bench: ${NODES}
+"
+            fi
+        fi
+    fi
+fi
+
+if [ -z "$ADD_LINES" ]; then
+    exit 0
+fi
+
+TMP_FILE="${MSG_FILE}.tmp"
+NON_COMMENT=$(grep -v '^#' "$MSG_FILE" | tr -d '\r' || true)
+COMMENTS=$(grep '^#' "$MSG_FILE" | tr -d '\r' || true)
+
+{
+    if [ -n "$NON_COMMENT" ]; then
+        printf '%s\n\n' "$NON_COMMENT"
+    else
+        printf '\n\n'
+    fi
+    printf '%s' "$ADD_LINES"
+    if [ -n "$COMMENTS" ]; then
+        printf '\n%s\n' "$COMMENTS"
+    fi
+} > "$TMP_FILE"
+
+mv "$TMP_FILE" "$MSG_FILE"
+exit 0

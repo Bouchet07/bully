@@ -178,18 +178,18 @@ Every feature below represents one (or more) isolated future atomic commits:
 - Any change to `position` or `movegen` must pass the full Perft test suite with exact node counts.
 
 ### 2. Speed & Determinism (`bench` & `scripts/bench_ab.py`)
-- Run `python3 scripts/bench_ab.py` (counterbalanced interleaved `Base` vs `Patch` runs) for performance commits (`perf`) or refactors (`refactor`).
-- Never record machine- or battery-dependent absolute NPS numbers in `HISTORY.md` or commit messages; record only deterministic `Bench: <nodes>` and relative `Speedup: +<pct>%` (from `bench_ab.py`).
+- Run `python3 scripts/bench_ab.py` (auto-compiles `HEAD` into cache and runs counterbalanced interleaved `Base` vs `Patch` pairs) for performance commits (`perf`).
+- Never record machine-dependent absolute NPS numbers in `HISTORY.md` or commit messages; record only deterministic `Bench: <nodes>` and relative `Speedup: +<pct>%` (staged automatically by `bench_ab.py`).
 - A pure `refactor` or `perf` commit that does not intentionally change search/evaluation behavior **must produce the exact same `bench` node count** as before.
 
 ### 3. Playing Strength (**Fastchess** + **Ordo** + `HISTORY.md`)
 - **Fastchess (SPRT Gatekeeper — `scripts/sprt.py`)**:
-  - Head-to-head testing between `base` and `patch` binaries using `books/noob_3moves.epd`, `-repeat -recover`, and pentanomial SPRT.
-  - Typical bounds: wider bounds (e.g., `[0, 10]`) for large early features; tighter bounds (e.g., `[0, 5]`) as the engine matures.
+  - Automatically compiles `HEAD` into cache and runs head-to-head testing against `build/bully` using `books/noob_3moves.epd`, `-repeat -recover`, and pentanomial SPRT (staging `Elo:` and `Games:` automatically for the next commit).
+  - Typical bounds: wider bounds (e.g., `[0, 10]`) or fixed rounds (`--no-sprt`) for large early features; tighter bounds (e.g., `[0, 5]`) as the engine matures.
   - Non-regression bounds (e.g., `[-5, 0]` or `[-3, 1]`) for simplifications honoring KISS: **if simpler code is equal in Elo, simpler code wins.**
 - **Single Source of Truth (Commits vs `HISTORY.md`)**:
-  - **Per-commit metrics** (`Bench:`, `Speedup:`, `Elo:`) live exclusively in Git commit message trailers (avoiding manual file edits on every atomic commit) and are parsed automatically by `scripts/release_notes.py`.
-  - **`HISTORY.md` (Version Milestones Only)**: Updated **only** when tagging a new release (`v0.1.0`, `v0.2.0`, etc.) with deterministic `bench` nodes and cumulative multi-version **Ordo** Elo ratings (no absolute NPS column).
+  - **Per-commit metrics** (`Bench:`, `Speedup:`, `Elo:`, `Games:`) live exclusively in Git commit message trailers (auto-injected by `.githooks/prepare-commit-msg`) and are parsed automatically by `scripts/release_notes.py`.
+  - **`HISTORY.md` (Version Milestones Only)**: Updated **only** when tagging a new release (`v0.1.0`, `v0.2.0`, etc.) using `python3 scripts/ordo_history.py` (fixed-round multi-version **Ordo** tournament across `v*` tags, free of SPRT stopping bias).
 
 ### 4. GitHub Actions CI/CD (`.github/workflows/`)
 Keep CI validation and release packaging split into two clean workflows:
@@ -245,15 +245,18 @@ Elo: +<diff> +/- <err> (<tc>, Fastchess SPRT)
   3. Maximum **72 characters** on the subject line.
 
 ### Lightweight Automated Git Hooks (`.githooks/`)
-To keep commits instantaneous (< 0.1s) and avoid Windows/MSYS2 subshell PATH friction, hooks **never invoke compilers or test suites** (compilation and tests are verified before proposing commits and enforced on every push by `ci.yml`). Only two dependency-free POSIX `sh` hooks are used:
+To keep commits fast and frictionless, hooks **never invoke compilers or test suites** (compilation and tests are verified before proposing commits and enforced on every push by `ci.yml`). Four minimal POSIX `sh` hooks automate hygiene and metrics:
 
-1. **`.githooks/commit-msg`**:
-   - Validates the commit subject against the Conventional Commits regex:
-     `^(feat|fix|perf|refactor|test|build|ci|docs|style|chore|revert)(\([a-z0-9_-]+\))?!?: [a-z].*[^.]$`
-   - Enforces the 72-character subject limit.
-2. **`.githooks/pre-commit`**:
-   - **Hygiene Check**: Rejects commits staging files under `third-party-engines/`, compiled binaries (`.exe`, `.dll`, `.o`), raw `.pgn` dumps, or unresolved merge markers (`<<<<<<<`).
-   - **Fast Format Check (C++ files only, Non-Mutating)**: If staged `.hpp` / `.cpp` files exist, runs `clang-format --dry-run --Werror` on them (skipping instantly for docs-only or workflow commits). Never modifies files silently; if formatting fails, prints the exact `clang-format -i <files>` command to fix them.
+1. **`.githooks/pre-commit`**:
+   - **Hygiene Check**: Rejects commits staging files under `third-party-engines/`, `engines/`, `results/`, `tools/`, compiled binaries (`.exe`, `.dll`, `.o`), raw `.pgn` dumps, or unresolved merge markers (`<<<<<<<`).
+   - **Fast Format Check (C++ files only, Non-Mutating)**: If staged `.hpp` / `.cpp` files exist, runs `clang-format --dry-run --Werror` on them.
+2. **`.githooks/prepare-commit-msg`**:
+   - When `src/` files are staged, automatically attaches `Bench: <nodes>` (by running the already-built `build/bully bench`) plus any `Speedup:` or `Elo:` / `Games:` trailers staged in `results/pending_trailers.txt` for the current `HEAD`.
+3. **`.githooks/commit-msg`**:
+   - Validates the commit subject against the Conventional Commits regex (`<= 72` chars, lowercase imperative, no trailing period).
+   - Blocks accidental `src/` commits missing `Bench:`, `perf` commits missing `Speedup:`, and `feat(search/eval)` commits missing `Elo:`.
+4. **`.githooks/post-commit`**:
+   - Cleans up `results/pending_trailers.txt` once consumed by a commit.
 
 ### Static Analysis (`clang-tidy`)
 - Configured in `.clang-tidy` and executed on demand rather than inside Git hooks, keeping the daily commit loop fast and frictionless.
