@@ -9,10 +9,29 @@ Uses only the Python 3 standard library.
 from __future__ import annotations
 
 import argparse
+import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+
+def find_git() -> str:
+    found = shutil.which("git")
+    if found:
+        return found
+    if os.name == "nt":
+        for candidate in (
+            Path("C:/Program Files/Git/cmd/git.exe"),
+            Path("C:/Program Files/Git/bin/git.exe"),
+        ):
+            if candidate.is_file():
+                return str(candidate)
+    return "git"
+
+
+GIT_BIN = find_git()
 
 CC_RE = re.compile(
     r"^(?P<type>feat|fix|perf|refactor|test|build|ci|docs|style|chore|revert)"
@@ -35,7 +54,7 @@ SECTIONS: list[tuple[str, tuple[str, ...]]] = [
 
 def run_git(repo_root: Path, args: list[str]) -> str:
     proc = subprocess.run(
-        ["git", *args],
+        [GIT_BIN, *args],
         cwd=repo_root,
         capture_output=True,
         text=True,

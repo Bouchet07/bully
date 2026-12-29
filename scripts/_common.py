@@ -32,6 +32,24 @@ def read_cmake_cache(build_dir: Path) -> dict[str, str]:
     return entries
 
 
+def find_git() -> str:
+    found = shutil.which("git")
+    if found:
+        return found
+    if os.name == "nt":
+        for candidate in (
+            Path("C:/Program Files/Git/cmd/git.exe"),
+            Path("C:/Program Files/Git/bin/git.exe"),
+            Path("C:/msys64/usr/bin/git.exe"),
+        ):
+            if candidate.is_file():
+                return str(candidate)
+    return "git"
+
+
+GIT_BIN = find_git()
+
+
 def build_env(cmake_vars: dict[str, str]) -> dict[str, str]:
     env = os.environ.copy()
     extra_dirs: list[str] = []
@@ -41,9 +59,10 @@ def build_env(cmake_vars: dict[str, str]) -> dict[str, str]:
             parent = str(Path(raw).resolve().parent)
             if parent not in extra_dirs:
                 extra_dirs.append(parent)
-    msys_bin = Path("C:/msys64/ucrt64/bin")
-    if os.name == "nt" and msys_bin.is_dir() and str(msys_bin) not in extra_dirs:
-        extra_dirs.append(str(msys_bin))
+    if os.name == "nt":
+        for win_dir in (Path("C:/msys64/ucrt64/bin"), Path(GIT_BIN).parent):
+            if win_dir.is_dir() and str(win_dir) not in extra_dirs:
+                extra_dirs.append(str(win_dir))
     if extra_dirs:
         env["PATH"] = os.pathsep.join([*extra_dirs, env.get("PATH", "")])
     return env
@@ -51,7 +70,7 @@ def build_env(cmake_vars: dict[str, str]) -> dict[str, str]:
 
 def run_git(args: list[str], cwd: Path = REPO_ROOT) -> str:
     proc = subprocess.run(
-        ["git", *args],
+        [GIT_BIN, *args],
         cwd=cwd,
         capture_output=True,
         text=True,
@@ -122,7 +141,7 @@ def build_git_ref(ref: str = "HEAD", build_dir: Path | None = None) -> tuple[Pat
     print(f"Building {label} ({short_sha}) into cache...", flush=True)
     try:
         subprocess.run(
-            ["git", "worktree", "add", "--quiet", "--detach", str(wt_dir), full_sha],
+            [GIT_BIN, "worktree", "add", "--quiet", "--detach", str(wt_dir), full_sha],
             cwd=REPO_ROOT,
             check=True,
         )
@@ -162,7 +181,7 @@ def build_git_ref(ref: str = "HEAD", build_dir: Path | None = None) -> tuple[Pat
         shutil.copy2(built, cached_bin)
     finally:
         subprocess.run(
-            ["git", "worktree", "remove", "--force", str(wt_dir)],
+            [GIT_BIN, "worktree", "remove", "--force", str(wt_dir)],
             cwd=REPO_ROOT,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
