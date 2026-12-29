@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <format>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -14,7 +15,8 @@ namespace bully {
 namespace {
 
 TEST(UciTest, EngineBannerContainsMetadata) {
-    EXPECT_EQ(engine_banner(), "Bully 0.1.0 by Diego Bouchet");
+    EXPECT_FALSE(EngineVersion.empty());
+    EXPECT_EQ(engine_banner(), std::format("Bully {} by Diego Bouchet", EngineVersion));
 }
 
 TEST(UciTest, ParseUciMoveHandlesSpecialMoves) {
@@ -44,7 +46,7 @@ TEST(UciTest, HandshakePositionAndGoProduceLegalMove) {
     uci_loop(in, out);
     const std::string text = out.str();
 
-    EXPECT_NE(text.find("id name Bully 0.1.0\n"), std::string::npos);
+    EXPECT_NE(text.find(std::format("id name Bully {}\n", EngineVersion)), std::string::npos);
     EXPECT_NE(text.find("id author Diego Bouchet\n"), std::string::npos);
     EXPECT_NE(text.find("uciok\n"), std::string::npos);
     EXPECT_NE(text.find("readyok\n"), std::string::npos);

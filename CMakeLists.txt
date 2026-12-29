@@ -75,6 +75,7 @@ add_library(bully_core STATIC
     src/uci.cpp
 )
 target_include_directories(bully_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_compile_definitions(bully_core PUBLIC BULLY_VERSION="${PROJECT_VERSION}")
 target_link_libraries(bully_core PUBLIC bully_build_options)
 
 add_executable(bully src/main.cpp)
