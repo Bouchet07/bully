@@ -59,7 +59,7 @@ jobs:
             -DBULLY_BUILD_TESTS=OFF
           cmake --build build --parallel
           strip build/bully
-          ./build/bully bench 2 | grep -E "^Nodes searched: [1-9][0-9]*$"
+          ./build/bully bench 2 | grep -E "^[1-9][0-9]* nodes [0-9]+ nps$"
           cp build/bully bully-linux-${{ matrix.label }}
 
       - name: Upload artifact
@@ -105,7 +105,7 @@ jobs:
             -DBULLY_BUILD_TESTS=OFF
           cmake --build build --parallel
           x86_64-w64-mingw32-strip build/bully.exe
-          ./build/bully.exe bench 2 | grep -E "^Nodes searched: [1-9][0-9]*$"
+          ./build/bully.exe bench 2 | grep -E "^[1-9][0-9]* nodes [0-9]+ nps$"
           cp build/bully.exe bully-windows-${{ matrix.label }}.exe
 
       - name: Upload artifact
@@ -130,7 +130,7 @@ jobs:
             -DBULLY_ARCH=generic \
             -DBULLY_BUILD_TESTS=OFF
           cmake --build build --parallel
-          ./build/bully bench 2 | grep -E "^Nodes searched: [1-9][0-9]*$"
+          ./build/bully bench 2 | grep -E "^[1-9][0-9]* nodes [0-9]+ nps$"
           cp build/bully bully-macos-universal
 
       - name: Upload artifact

@@ -17,8 +17,9 @@ from pathlib import Path
 
 from _common import build_git_ref, ensure_patch_built, save_pending_trailers
 
-NODES_RE = re.compile(r"Nodes searched:\s*(\d+)")
-NPS_RE = re.compile(r"NPS:\s*(\d+)")
+BENCH_RE = re.compile(r"(\d+)\s+nodes\s+(\d+)\s+nps")
+LEGACY_NODES_RE = re.compile(r"Nodes searched:\s*(\d+)")
+LEGACY_NPS_RE = re.compile(r"NPS:\s*(\d+)")
 
 
 def run_bench(binary: Path, depth: int | None) -> tuple[int, int]:
@@ -26,8 +27,10 @@ def run_bench(binary: Path, depth: int | None) -> tuple[int, int]:
     if depth is not None:
         cmd.append(str(depth))
     proc = subprocess.run(cmd, capture_output=True, text=True, check=True)
-    nodes_m = NODES_RE.search(proc.stdout)
-    nps_m = NPS_RE.search(proc.stdout)
+    if m := BENCH_RE.search(proc.stdout):
+        return int(m.group(1)), int(m.group(2))
+    nodes_m = LEGACY_NODES_RE.search(proc.stdout)
+    nps_m = LEGACY_NPS_RE.search(proc.stdout)
     if not nodes_m or not nps_m:
         raise RuntimeError(f"Could not parse bench output from {binary}:\n{proc.stdout}")
     return int(nodes_m.group(1)), int(nps_m.group(1))

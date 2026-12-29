@@ -159,7 +159,7 @@ The initial playable milestone must be as small, clean, and fast to verify as po
    - Plain-ASCII diagnostic commands:
      - `d`: Print simple ASCII board, current FEN, side to move, and check status.
      - `perft <depth>`: Run perft divide from current position, outputting per-move nodes, total nodes, elapsed time, and NPS.
-     - `bench [depth]`: Run deterministic node/speed benchmark across a fixed canonical set of FEN positions and print `Nodes searched: <N>` and `NPS: <nps>`.
+     - `bench [depth]`: Run deterministic node/speed benchmark across a fixed canonical set of FEN positions and print `<nodes> nodes <nps> nps`.
 
 ### Evolutionary Roadmap (One Atomic Commit at a Time)
 Every feature below represents one (or more) isolated future atomic commits:

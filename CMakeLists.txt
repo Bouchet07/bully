@@ -69,6 +69,7 @@ endif()
 
 # Core engine library (shared between executable and unit tests)
 add_library(bully_core STATIC
+    src/bench.cpp
     src/bitboard.cpp
     src/movegen.cpp
     src/position.cpp
@@ -103,6 +104,7 @@ if(BULLY_BUILD_TESTS)
 
     enable_testing()
     add_executable(tests
+        tests/test_bench.cpp
         tests/test_bitboard.cpp
         tests/test_perft.cpp
         tests/test_position.cpp

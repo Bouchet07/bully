@@ -1,5 +1,6 @@
 #include "uci.hpp"
 
+#include "bench.hpp"
 #include "movegen.hpp"
 
 #include <algorithm>
@@ -15,20 +16,6 @@ namespace bully {
 namespace {
 
 inline constexpr std::uint64_t DefaultRngSeed = 0xB0117E55C0FFEEULL;
-inline constexpr int DefaultBenchDepth = 4;
-
-inline constexpr std::array<std::string_view, 10> BenchFens{{
-    "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-    "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
-    "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
-    "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",
-    "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
-    "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10",
-    "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
-    "rnbqkb1r/pp2pppp/2p2n2/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR w KQkq - 0 4",
-    "2rq1rk1/pb1nbppp/1p2pn2/3p4/2PP1B2/2NBPN2/PPQ2PPP/2R2RK1 w - - 4 11",
-    "8/5pk1/4p1p1/3pP2p/3P1P1P/6P1/5K2/8 w - - 0 40",
-}};
 
 [[nodiscard]] constexpr std::uint64_t splitmix64(std::uint64_t& state) noexcept {
     state += 0x9E3779B97F4A7C15ULL;
@@ -93,29 +80,6 @@ void run_perft_divide(Position& pos, int depth, std::ostream& out) {
     const auto ms = static_cast<std::uint64_t>(seconds * 1000.0);
 
     out << std::format("\nNodes searched: {}\n", total_nodes);
-    out << std::format("Time: {} ms\n", ms);
-    out << std::format("NPS: {}\n", compute_nps(total_nodes, seconds));
-    out.flush();
-}
-
-void run_bench(int depth, std::ostream& out) {
-    const auto start = std::chrono::steady_clock::now();
-
-    Position pos;
-    std::uint64_t total_nodes = 0ULL;
-    for (const std::string_view fen : BenchFens) {
-        const bool ok = pos.set_fen(fen);
-        assert(ok);
-        (void)ok;
-        total_nodes += perft(pos, depth);
-    }
-
-    const auto end = std::chrono::steady_clock::now();
-    const double seconds = std::chrono::duration<double>(end - start).count();
-    const auto ms = static_cast<std::uint64_t>(seconds * 1000.0);
-
-    out << std::format("Bench positions: {} (depth {})\n", BenchFens.size(), depth);
-    out << std::format("Nodes searched: {}\n", total_nodes);
     out << std::format("Time: {} ms\n", ms);
     out << std::format("NPS: {}\n", compute_nps(total_nodes, seconds));
     out.flush();
@@ -261,7 +225,7 @@ void uci_loop(std::istream& in, std::ostream& out) {
             if (!depth_tok.empty() && !parse_positive_int(depth_tok, depth)) {
                 continue;
             }
-            run_bench(depth, out);
+            print_bench(run_bench(depth), out);
         } else if (cmd == "quit") {
             break;
         }
@@ -279,7 +243,7 @@ int run_cli_args(std::span<const std::string_view> args, std::ostream& out) {
         if (args.size() >= 2 && !parse_positive_int(args[1], depth)) {
             return 1;
         }
-        run_bench(depth, out);
+        print_bench(run_bench(depth), out);
         return 0;
     }
 

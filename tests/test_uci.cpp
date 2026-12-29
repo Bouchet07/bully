@@ -82,14 +82,15 @@ TEST(UciTest, PositionFenDiagnosticsAndCheckmateBestmove) {
     EXPECT_NE(text.find("In check: yes\n"), std::string::npos);
     EXPECT_NE(text.find("bestmove 0000\n"), std::string::npos);
     EXPECT_NE(text.find("Nodes searched: 400\n"), std::string::npos);
-    EXPECT_NE(text.find("Bench positions: 10 (depth 1)\n"), std::string::npos);
+    EXPECT_NE(text.find("Bench: 30 positions (depth 1)\n"), std::string::npos);
 }
 
 TEST(UciTest, CliBenchAndPerftArguments) {
     std::ostringstream out;
     constexpr std::array<std::string_view, 2> Args{"bench", "1"};
     EXPECT_EQ(run_cli_args(Args, out), 0);
-    EXPECT_NE(out.str().find("Nodes searched:"), std::string::npos);
+    EXPECT_NE(out.str().find(" nodes "), std::string::npos);
+    EXPECT_NE(out.str().find(" nps\n"), std::string::npos);
 }
 
 }  // namespace

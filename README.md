@@ -33,7 +33,7 @@ Run `./build/bully` to start the UCI loop:
 - Diagnostics:
   - `d` — Display plain-ASCII board, FEN, side to move, and check status
   - `perft <depth>` — Run perft divide from the current position with node count and NPS
-  - `bench [depth]` — Run deterministic node/speed benchmark across 10 canonical positions (also available directly via CLI: `./build/bully bench`)
+  - `bench [depth]` — Run deterministic node/speed benchmark across 30 canonical positions (also available directly via CLI: `./build/bully bench`)
 
 ---
 

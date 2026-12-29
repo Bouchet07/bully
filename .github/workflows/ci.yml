@@ -82,11 +82,11 @@ jobs:
             EXE="./build/bully.exe"
           fi
           "$EXE" perft 4 | grep -E "^Nodes searched: 197281$"
-          "$EXE" bench 2 | grep -E "^Nodes searched: [1-9][0-9]*$"
+          "$EXE" bench 2 | grep -E "^[1-9][0-9]* nodes [0-9]+ nps$"
           if [[ "${{ matrix.build_type }}" == "Release" ]]; then
             EXPECTED_BENCH=$(git log -1 --format=%B | sed -nE 's/^Bench:[[:space:]]*([0-9]+).*$/\1/p' | tail -n 1)
             if [[ -n "$EXPECTED_BENCH" ]]; then
               echo "Verifying cross-platform deterministic Bench signature: $EXPECTED_BENCH"
-              "$EXE" bench | grep -E "^Nodes searched: ${EXPECTED_BENCH}$"
+              "$EXE" bench | grep -E "^${EXPECTED_BENCH} nodes [0-9]+ nps$"
             fi
           fi
