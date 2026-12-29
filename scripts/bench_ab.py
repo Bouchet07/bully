@@ -39,6 +39,8 @@ def run_bench(binary: Path, depth: int | None) -> tuple[int, int]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Measure relative % speedup against HEAD.")
     parser.add_argument("--base-ref", default="HEAD", help="Git ref for baseline (default: HEAD).")
+    parser.add_argument("--base", type=Path, default=None, help="Optional explicit base binary.")
+    parser.add_argument("--patch", type=Path, default=None, help="Optional explicit patch binary.")
     parser.add_argument("--runs", type=int, default=5, help="Interleaved A/B pairs (default: 5).")
     parser.add_argument("--depth", type=int, default=None, help="Optional custom bench depth.")
     args = parser.parse_args()
@@ -47,10 +49,20 @@ def main() -> int:
         print("ERROR: --runs must be >= 1.", file=sys.stderr)
         return 1
 
-    patch_bin = ensure_patch_built()
-    base_bin, base_label = build_git_ref(args.base_ref)
+    custom_binaries = args.base is not None or args.patch is not None
+    patch_bin = args.patch.resolve() if args.patch is not None else ensure_patch_built()
+    if args.base is not None:
+        base_bin = args.base.resolve()
+        base_label = str(args.base)
+    else:
+        base_bin, base_label = build_git_ref(args.base_ref)
 
-    print(f"=== Bully A/B Speed Benchmark (Patch vs {base_label}) ===")
+    if not base_bin.is_file() or not patch_bin.is_file():
+        print(f"ERROR: Binary not found (base={base_bin}, patch={patch_bin}).", file=sys.stderr)
+        return 1
+
+    patch_label = str(args.patch) if args.patch is not None else "Patch"
+    print(f"=== Bully A/B Speed Benchmark ({patch_label} vs {base_label}) ===")
     run_bench(base_bin, args.depth)
     run_bench(patch_bin, args.depth)
 
@@ -81,7 +93,7 @@ def main() -> int:
     print(f"Nodes   : Base={base_nodes:,d} | Patch={patch_nodes:,d} ({status})")
     print(f"Speedup : {med_diff:+.2f}% median (range [{min(diffs):+.2f}%, {max(diffs):+.2f}%])")
 
-    if same_nodes and args.base_ref == "HEAD":
+    if same_nodes and not custom_binaries and args.base_ref == "HEAD":
         trailer = (
             f"Speedup: {med_diff:+.2f}% median "
             f"({args.runs} pairs, range [{min(diffs):+.2f}%, {max(diffs):+.2f}%])"
