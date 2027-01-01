@@ -71,6 +71,7 @@ endif()
 add_library(bully_core STATIC
     src/bench.cpp
     src/bitboard.cpp
+    src/eval.cpp
     src/movegen.cpp
     src/position.cpp
     src/uci.cpp
@@ -106,6 +107,7 @@ if(BULLY_BUILD_TESTS)
     add_executable(tests
         tests/test_bench.cpp
         tests/test_bitboard.cpp
+        tests/test_eval.cpp
         tests/test_perft.cpp
         tests/test_position.cpp
         tests/test_uci.cpp
