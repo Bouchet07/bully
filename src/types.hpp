@@ -29,35 +29,18 @@ enum class Color : std::uint8_t { White = 0, Black = 1, Count = 2 };
     return static_cast<Color>(std::to_underlying(c) ^ 1U);
 }
 
-enum class PieceType : std::uint8_t {
-    None = 0,
-    Pawn = 1,
-    Knight = 2,
-    Bishop = 3,
-    Rook = 4,
-    Queen = 5,
-    King = 6,
-    Count = 7
-};
+enum class PieceType : std::uint8_t { None = 0, Pawn, Knight, Bishop, Rook, Queen, King, Count };
 
-// Bit 3 encodes color (0 = White, 1 = Black); bits 0..2 encode PieceType (1..6).
+// 4-bit piece encoding: [ bit 3: Color (0 = White, 1 = Black) | bits 2..0: PieceType (1..6) ]
 // Piece::None is 0 so empty-square checks compile to a single zero test.
+// clang-format off
 enum class Piece : std::uint8_t {
     None = 0,
-    WhitePawn = 1,
-    WhiteKnight = 2,
-    WhiteBishop = 3,
-    WhiteRook = 4,
-    WhiteQueen = 5,
-    WhiteKing = 6,
-    BlackPawn = 9,
-    BlackKnight = 10,
-    BlackBishop = 11,
-    BlackRook = 12,
-    BlackQueen = 13,
-    BlackKing = 14,
+    WhitePawn = 1, WhiteKnight = 2,  WhiteBishop = 3,  WhiteRook = 4,  WhiteQueen = 5,  WhiteKing = 6,
+    BlackPawn = 9, BlackKnight = 10, BlackBishop = 11, BlackRook = 12, BlackQueen = 13, BlackKing = 14,
     Count = 16
 };
+// clang-format on
 
 [[nodiscard]] constexpr Piece make_piece(Color c, PieceType pt) noexcept {
     assert(c != Color::Count && pt != PieceType::None && pt != PieceType::Count);
@@ -73,29 +56,9 @@ enum class Piece : std::uint8_t {
     return static_cast<PieceType>(std::to_underlying(p) & 7U);
 }
 
-enum class File : std::uint8_t {
-    A = 0,
-    B = 1,
-    C = 2,
-    D = 3,
-    E = 4,
-    F = 5,
-    G = 6,
-    H = 7,
-    Count = 8
-};
+enum class File : std::uint8_t { A = 0, B, C, D, E, F, G, H, Count };
 
-enum class Rank : std::uint8_t {
-    R1 = 0,
-    R2 = 1,
-    R3 = 2,
-    R4 = 3,
-    R5 = 4,
-    R6 = 5,
-    R7 = 6,
-    R8 = 7,
-    Count = 8
-};
+enum class Rank : std::uint8_t { R1 = 0, R2, R3, R4, R5, R6, R7, R8, Count };
 
 // clang-format off
 enum class Square : std::uint8_t {
@@ -201,11 +164,13 @@ enum class MoveFlag : std::uint16_t {
     Castling = 3U << 14U
 };
 
-// 16-bit packed move encoding:
-// Bits  0..5 : origin square (0..63)
-// Bits  6..11: destination square (0..63)
-// Bits 12..13: promotion piece offset (Knight=0, Bishop=1, Rook=2, Queen=3)
-// Bits 14..15: MoveFlag (pre-shifted mask: Normal, Promotion, EnPassant, Castling)
+// 16-bit packed move layout (MSB -> LSB):
+//  15  14 | 13  12 | 11  10   9   8   7   6 |  5   4   3   2   1   0
+// +-------+--------+------------------------+------------------------+
+// | Flag  | Promo  |       To (0..63)       |      From (0..63)      |
+// +-------+--------+------------------------+------------------------+
+// Flag : 0 = Normal, 1 = Promotion, 2 = EnPassant, 3 = Castling (pre-shifted << 14)
+// Promo: 0 = Knight, 1 = Bishop,    2 = Rook,      3 = Queen    (PieceType - Knight)
 class Move {
 public:
     Move() = default;
@@ -280,8 +245,8 @@ public:
 private:
     explicit constexpr Move(std::uint16_t raw) noexcept : data_(raw) {}
 
-    std::uint16_t data_;  // removing = 0 to avoid default initialization, gives Speedup : 2.93%
-                          // median (range [4.92%, 2.28%])
+    // Intentionally uninitialized so stack-allocated MoveList arrays pay zero constructor cost.
+    std::uint16_t data_;
 };
 
 static_assert(sizeof(Move) == sizeof(std::uint16_t));
