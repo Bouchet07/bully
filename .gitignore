@@ -74,7 +74,9 @@ results/
 tools/
 *.pgn
 
-# Python bytecode
+# Python bytecode & IDE directories
 __pycache__/
 *.py[cod]
+.vscode/
+.idea/
 
