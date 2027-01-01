@@ -74,6 +74,7 @@ add_library(bully_core STATIC
     src/eval.cpp
     src/movegen.cpp
     src/position.cpp
+    src/search.cpp
     src/uci.cpp
 )
 target_include_directories(bully_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
@@ -110,6 +111,7 @@ if(BULLY_BUILD_TESTS)
         tests/test_eval.cpp
         tests/test_perft.cpp
         tests/test_position.cpp
+        tests/test_search.cpp
         tests/test_uci.cpp
     )
     target_link_libraries(tests PRIVATE bully_core GTest::gtest_main)

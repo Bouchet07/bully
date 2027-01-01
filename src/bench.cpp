@@ -1,7 +1,7 @@
 #include "bench.hpp"
 
-#include "movegen.hpp"
 #include "position.hpp"
+#include "search.hpp"
 
 #include <algorithm>
 #include <array>
@@ -73,7 +73,7 @@ BenchResult run_bench(int depth) {
         const bool ok = pos.set_fen(fen);
         assert(ok);
         (void)ok;
-        total_nodes += perft(pos, depth);
+        total_nodes += search_position(pos, depth).nodes;
     }
 
     const auto end = std::chrono::steady_clock::now();

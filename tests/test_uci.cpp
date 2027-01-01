@@ -93,5 +93,19 @@ TEST(UciTest, CliBenchAndPerftArguments) {
     EXPECT_NE(out.str().find(" nps\n"), std::string::npos);
 }
 
+TEST(UciTest, GoDepthReportsMateScoreAndBestMove) {
+    std::istringstream in(
+        "position fen r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4\n"
+        "go depth 2\n"
+        "quit\n");
+    std::ostringstream out;
+
+    uci_loop(in, out);
+    const std::string text = out.str();
+
+    EXPECT_NE(text.find("score mate 1 "), std::string::npos);
+    EXPECT_NE(text.find("bestmove h5f7\n"), std::string::npos);
+}
+
 }  // namespace
 }  // namespace bully

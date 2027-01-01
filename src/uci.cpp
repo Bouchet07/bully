@@ -2,6 +2,7 @@
 
 #include "bench.hpp"
 #include "movegen.hpp"
+#include "search.hpp"
 
 #include <algorithm>
 #include <array>
@@ -14,16 +15,6 @@
 namespace bully {
 
 namespace {
-
-inline constexpr std::uint64_t DefaultRngSeed = 0xB0117E55C0FFEEULL;
-
-[[nodiscard]] constexpr std::uint64_t splitmix64(std::uint64_t& state) noexcept {
-    state += 0x9E3779B97F4A7C15ULL;
-    std::uint64_t z = state;
-    z = (z ^ (z >> 30U)) * 0xBF58476D1CE4E5B9ULL;
-    z = (z ^ (z >> 27U)) * 0x94D049BB133111EBULL;
-    return z ^ (z >> 31U);
-}
 
 [[nodiscard]] std::string_view next_token(std::string_view& line) noexcept {
     while (!line.empty() && (line.front() == ' ' || line.front() == '\t')) {
@@ -129,21 +120,44 @@ void handle_position_command(Position& pos, std::string_view rest) {
     }
 }
 
-void handle_go_command(Position& pos, std::uint64_t& rng_state, std::ostream& out) {
-    MoveList legal;
-    generate_legal_moves(pos, legal);
+[[nodiscard]] std::string format_uci_score(Score score) {
+    if (score >= MateThreshold) {
+        const int mate_plies = MateScore - score;
+        return std::format("mate {}", (mate_plies + 1) / 2);
+    }
+    if (score <= -MateThreshold) {
+        const int mate_plies = MateScore + score;
+        return std::format("mate -{}", (mate_plies + 1) / 2);
+    }
+    return std::format("cp {}", score);
+}
 
-    if (legal.empty()) {
+void handle_go_command(Position& pos, std::string_view rest, std::ostream& out) {
+    int depth = DefaultSearchDepth;
+    while (!rest.empty()) {
+        const std::string_view tok = next_token(rest);
+        if (tok == "depth") {
+            (void)parse_positive_int(next_token(rest), depth);
+        }
+    }
+
+    const auto start = std::chrono::steady_clock::now();
+    const SearchResult res = search_position(pos, depth);
+    const auto end = std::chrono::steady_clock::now();
+
+    if (res.best_move.is_none()) {
         out << "bestmove 0000\n";
         out.flush();
         return;
     }
 
-    const auto idx = static_cast<std::size_t>(splitmix64(rng_state) % legal.size());
-    const Move best = legal[idx];
+    const double seconds = std::chrono::duration<double>(end - start).count();
+    const auto ms = static_cast<std::uint64_t>(seconds * 1000.0);
+    const std::uint64_t nps = compute_nps(res.nodes, seconds);
 
-    out << std::format("info depth 1 score cp 0 nodes {} pv {}\n", legal.size(), best.to_uci());
-    out << std::format("bestmove {}\n", best.to_uci());
+    out << std::format("info depth {} score {} nodes {} time {} nps {} pv {}\n", res.depth,
+                       format_uci_score(res.score), res.nodes, ms, nps, res.best_move.to_uci());
+    out << std::format("bestmove {}\n", res.best_move.to_uci());
     out.flush();
 }
 
@@ -180,7 +194,6 @@ Move parse_uci_move(Position& pos, std::string_view uci_text) noexcept {
 
 void uci_loop(std::istream& in, std::ostream& out) {
     Position pos;
-    std::uint64_t rng_state = DefaultRngSeed;
 
     std::string line;
     while (std::getline(in, line)) {
@@ -204,11 +217,10 @@ void uci_loop(std::istream& in, std::ostream& out) {
             out.flush();
         } else if (cmd == "ucinewgame") {
             (void)pos.set_fen(StartFen);
-            rng_state = DefaultRngSeed;
         } else if (cmd == "position") {
             handle_position_command(pos, view);
         } else if (cmd == "go") {
-            handle_go_command(pos, rng_state, out);
+            handle_go_command(pos, view, out);
         } else if (cmd == "stop") {
             // Synchronous baseline mover finishes immediately; nothing to abort.
         } else if (cmd == "d") {
