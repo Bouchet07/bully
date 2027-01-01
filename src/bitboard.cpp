@@ -19,9 +19,9 @@ namespace {
         int f = start_f + df;
         int r = start_r + dr;
         while (f >= 0 && f < 8 && r >= 0 && r < 8) {
-            const Bitboard target = square_bb(make_square(f, r));
-            attacks |= target;
-            if ((occupied & target) != 0ULL) {
+            const Square target_sq = make_square(f, r);
+            attacks |= square_bb(target_sq);
+            if (test_bit(occupied, target_sq)) {
                 break;
             }
             f += df;
