@@ -8,6 +8,8 @@
 
 namespace bully {
 
+// Little-Endian Rank-File (LERF) bitboard mapping:
+// A1 = bit 0, H1 = bit 7, A8 = bit 56, H8 = bit 63 (North = +8, East = +1).
 inline constexpr Bitboard FileABB = 0x0101010101010101ULL;
 inline constexpr Bitboard FileBBB = FileABB << 1U;
 inline constexpr Bitboard FileCBB = FileABB << 2U;
@@ -80,16 +82,8 @@ consteval std::array<std::array<Bitboard, 64>, 2> build_pawn_attacks() noexcept 
 
 consteval std::array<Bitboard, 64> build_knight_attacks() noexcept {
     std::array<Bitboard, 64> table{};
-    constexpr std::array<std::pair<int, int>, 8> Offsets{{
-        {-2, -1},
-        {-2, 1},
-        {-1, -2},
-        {-1, 2},
-        {1, -2},
-        {1, 2},
-        {2, -1},
-        {2, 1},
-    }};
+    constexpr std::array<std::pair<int, int>, 8> Offsets{
+        {{-2, -1}, {-2, 1}, {-1, -2}, {-1, 2}, {1, -2}, {1, 2}, {2, -1}, {2, 1}}};
     for (std::size_t s = 0; s < 64; ++s) {
         const auto sq = static_cast<Square>(s);
         const int f = static_cast<int>(file_of(sq));

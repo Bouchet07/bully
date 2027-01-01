@@ -1,7 +1,6 @@
 #include "position.hpp"
 
 #include <charconv>
-#include <cstdlib>
 #include <format>
 
 namespace bully {
@@ -22,42 +21,18 @@ consteval std::array<CastlingRights, 64> build_castling_mask() noexcept {
 
 inline constexpr auto CastlingMask = build_castling_mask();
 
+inline constexpr std::string_view PieceToChar = ".PNBRQK..pnbrqk.";
+
 [[nodiscard]] constexpr Piece char_to_piece(char ch) noexcept {
-    switch (ch) {
-        case 'P':
-            return Piece::WhitePawn;
-        case 'N':
-            return Piece::WhiteKnight;
-        case 'B':
-            return Piece::WhiteBishop;
-        case 'R':
-            return Piece::WhiteRook;
-        case 'Q':
-            return Piece::WhiteQueen;
-        case 'K':
-            return Piece::WhiteKing;
-        case 'p':
-            return Piece::BlackPawn;
-        case 'n':
-            return Piece::BlackKnight;
-        case 'b':
-            return Piece::BlackBishop;
-        case 'r':
-            return Piece::BlackRook;
-        case 'q':
-            return Piece::BlackQueen;
-        case 'k':
-            return Piece::BlackKing;
-        default:
-            return Piece::None;
+    if (ch == '.') {
+        return Piece::None;
     }
+    const std::size_t idx = PieceToChar.find(ch);
+    return (idx != std::string_view::npos) ? static_cast<Piece>(idx) : Piece::None;
 }
 
 [[nodiscard]] constexpr char piece_to_char(Piece p) noexcept {
-    constexpr std::array<char, to_index(Piece::Count)> Chars{
-        '.', 'P', 'N', 'B', 'R', 'Q', 'K', '.', '.', 'p', 'n', 'b', 'r', 'q', 'k', '.',
-    };
-    return Chars[to_index(p)];
+    return PieceToChar[to_index(p)];
 }
 
 [[nodiscard]] std::string_view next_token(std::string_view& input) noexcept {

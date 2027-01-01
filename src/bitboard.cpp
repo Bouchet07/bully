@@ -34,22 +34,14 @@ namespace {
 }  // namespace
 
 Bitboard bishop_attacks(Square sq, Bitboard occupied) noexcept {
-    static constexpr std::array<std::pair<int, int>, 4> DiagonalDirs{{
-        {1, 1},
-        {-1, 1},
-        {1, -1},
-        {-1, -1},
-    }};
+    static constexpr std::array<std::pair<int, int>, 4> DiagonalDirs{
+        {{1, 1}, {-1, 1}, {1, -1}, {-1, -1}}};
     return ray_attacks(sq, occupied, DiagonalDirs);
 }
 
 Bitboard rook_attacks(Square sq, Bitboard occupied) noexcept {
-    static constexpr std::array<std::pair<int, int>, 4> OrthogonalDirs{{
-        {0, 1},
-        {0, -1},
-        {1, 0},
-        {-1, 0},
-    }};
+    static constexpr std::array<std::pair<int, int>, 4> OrthogonalDirs{
+        {{0, 1}, {0, -1}, {1, 0}, {-1, 0}}};
     return ray_attacks(sq, occupied, OrthogonalDirs);
 }
 

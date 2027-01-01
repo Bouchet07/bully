@@ -119,6 +119,7 @@ enum class Square : std::uint8_t {
     return std::string{f, r};
 }
 
+// 4-bit castling mask: [ bit 3: q | bit 2: k | bit 1: Q | bit 0: K ]
 enum class CastlingRights : std::uint8_t {
     None = 0,
     WhiteKingside = 1U << 0U,
