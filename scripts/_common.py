@@ -203,7 +203,9 @@ def resolve_tool(explicit: Path | None, name: str) -> Path | None:
     return Path(found) if found else None
 
 
-def save_pending_trailers(trailers: list[str]) -> Path:
+def save_pending_trailers(trailers: list[str]) -> Path | None:
+    if not run_git(["status", "--porcelain", "--", "src/"]):
+        return None
     results_dir = REPO_ROOT / "results"
     results_dir.mkdir(parents=True, exist_ok=True)
     head_sha = run_git(["rev-parse", "HEAD"])

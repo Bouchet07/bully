@@ -99,7 +99,8 @@ def main() -> int:
             f"({args.runs} pairs, range [{min(diffs):+.2f}%, {max(diffs):+.2f}%])"
         )
         saved = save_pending_trailers([trailer])
-        print(f"\nStaged '{trailer}' -> {saved.name} (auto-inserted on next `git commit`).")
+        if saved is not None:
+            print(f"\nStaged '{trailer}' -> {saved.name} (auto-inserted on next `git commit`).")
 
     return 0
 

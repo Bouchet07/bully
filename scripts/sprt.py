@@ -137,7 +137,8 @@ def main() -> int:
             ptnml_part = f" | Ptnml: {ptnml_str}" if ptnml_str else ""
             trailers.append(f"Games: {games_line}{ptnml_part}")
         saved = save_pending_trailers(trailers)
-        print(f"\nStaged Elo trailers -> {saved.name} (auto-inserted on next `git commit`).")
+        if saved is not None:
+            print(f"\nStaged Elo trailers -> {saved.name} (auto-inserted on next `git commit`).")
 
     return 0
 
