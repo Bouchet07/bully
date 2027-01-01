@@ -11,8 +11,8 @@ namespace {
 [[nodiscard]] Bitboard ray_attacks(Square sq, Bitboard occupied,
                                    std::span<const std::pair<int, int>> directions) noexcept {
     assert(is_valid_square(sq));
-    const int start_f = static_cast<int>(std::to_underlying(file_of(sq)));
-    const int start_r = static_cast<int>(std::to_underlying(rank_of(sq)));
+    const int start_f = static_cast<int>(file_of(sq));
+    const int start_r = static_cast<int>(rank_of(sq));
 
     Bitboard attacks = 0ULL;
     for (const auto& [df, dr] : directions) {

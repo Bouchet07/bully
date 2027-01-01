@@ -345,8 +345,7 @@ bool Position::make_move(Move m) noexcept {
 
     if (m.is_en_passant()) {
         const int ep_offset = (us == Color::White) ? -8 : 8;
-        const auto cap_sq =
-            static_cast<Square>(static_cast<int>(std::to_underlying(to)) + ep_offset);
+        const auto cap_sq = static_cast<Square>(static_cast<int>(to) + ep_offset);
         next.captured_piece = piece_on(cap_sq);
         next.halfmove_clock = 0;
         remove_piece(cap_sq);
@@ -381,8 +380,7 @@ bool Position::make_move(Move m) noexcept {
 
         if (type_of(moving) == PieceType::Pawn) {
             next.halfmove_clock = 0;
-            const int diff = static_cast<int>(std::to_underlying(to)) -
-                             static_cast<int>(std::to_underlying(from));
+            const int diff = static_cast<int>(to) - static_cast<int>(from);
             if (diff == 16 || diff == -16) {
                 next.ep_square =
                     static_cast<Square>((std::to_underlying(from) + std::to_underlying(to)) / 2U);
@@ -429,8 +427,7 @@ void Position::unmake_move(Move m) noexcept {
     if (m.is_en_passant()) {
         move_piece(to, from);
         const int ep_offset = (us == Color::White) ? -8 : 8;
-        const auto cap_sq =
-            static_cast<Square>(static_cast<int>(std::to_underlying(to)) + ep_offset);
+        const auto cap_sq = static_cast<Square>(static_cast<int>(to) + ep_offset);
         put_piece(captured, cap_sq);
     } else if (m.is_castling()) {
         switch (to) {

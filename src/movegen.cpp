@@ -16,8 +16,7 @@ constexpr void add_promotions(Square from, Square to, MoveList& moves) noexcept 
 constexpr void emit_shifted_moves(Bitboard targets, int from_offset, MoveList& moves) noexcept {
     while (targets != 0ULL) {
         const Square to = pop_lsb(targets);
-        const auto from =
-            static_cast<Square>(static_cast<int>(std::to_underlying(to)) + from_offset);
+        const auto from = static_cast<Square>(static_cast<int>(to) + from_offset);
         moves.push_back(Move::make(from, to));
     }
 }
@@ -26,8 +25,7 @@ constexpr void emit_shifted_promotions(Bitboard targets, int from_offset,
                                        MoveList& moves) noexcept {
     while (targets != 0ULL) {
         const Square to = pop_lsb(targets);
-        const auto from =
-            static_cast<Square>(static_cast<int>(std::to_underlying(to)) + from_offset);
+        const auto from = static_cast<Square>(static_cast<int>(to) + from_offset);
         add_promotions(from, to, moves);
     }
 }
