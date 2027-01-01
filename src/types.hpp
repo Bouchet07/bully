@@ -116,8 +116,13 @@ enum class Square : std::uint8_t {
     return std::to_underlying(sq) < std::to_underlying(Square::Count);
 }
 
+[[nodiscard]] constexpr Square make_square(int file, int rank) noexcept {
+    assert(file >= 0 && file < 8 && rank >= 0 && rank < 8);
+    return static_cast<Square>((rank << 3) | file);
+}
+
 [[nodiscard]] constexpr Square make_square(File f, Rank r) noexcept {
-    return static_cast<Square>((std::to_underlying(r) << 3U) | std::to_underlying(f));
+    return make_square(static_cast<int>(f), static_cast<int>(r));
 }
 
 [[nodiscard]] constexpr File file_of(Square sq) noexcept {
@@ -139,7 +144,7 @@ enum class Square : std::uint8_t {
     if (f < 'a' || f > 'h' || r < '1' || r > '8') {
         return Square::None;
     }
-    return make_square(static_cast<File>(f - 'a'), static_cast<Rank>(r - '1'));
+    return make_square(f - 'a', r - '1');
 }
 
 [[nodiscard]] inline std::string square_to_string(Square sq) {

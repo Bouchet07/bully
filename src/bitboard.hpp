@@ -70,8 +70,8 @@ namespace detail {
 
 consteval std::array<std::array<Bitboard, 64>, 2> build_pawn_attacks() noexcept {
     std::array<std::array<Bitboard, 64>, 2> table{};
-    for (std::uint8_t s = 0; s < 64; ++s) {
-        const Bitboard b = 1ULL << s;
+    for (std::size_t s = 0; s < 64; ++s) {
+        const Bitboard b = square_bb(static_cast<Square>(s));
         table[0][s] = pawn_attacks_bb(Color::White, b);
         table[1][s] = pawn_attacks_bb(Color::Black, b);
     }
@@ -90,27 +90,29 @@ consteval std::array<Bitboard, 64> build_knight_attacks() noexcept {
         {2, -1},
         {2, 1},
     }};
-    for (int s = 0; s < 64; ++s) {
-        const int f = s & 7;
-        const int r = s >> 3;
+    for (std::size_t s = 0; s < 64; ++s) {
+        const auto sq = static_cast<Square>(s);
+        const int f = static_cast<int>(file_of(sq));
+        const int r = static_cast<int>(rank_of(sq));
         Bitboard attacks = 0ULL;
         for (const auto& [df, dr] : Offsets) {
             const int nf = f + df;
             const int nr = r + dr;
             if (nf >= 0 && nf < 8 && nr >= 0 && nr < 8) {
-                attacks |= 1ULL << static_cast<unsigned>((nr << 3) | nf);
+                attacks |= square_bb(make_square(nf, nr));
             }
         }
-        table[static_cast<std::size_t>(s)] = attacks;
+        table[s] = attacks;
     }
     return table;
 }
 
 consteval std::array<Bitboard, 64> build_king_attacks() noexcept {
     std::array<Bitboard, 64> table{};
-    for (int s = 0; s < 64; ++s) {
-        const int f = s & 7;
-        const int r = s >> 3;
+    for (std::size_t s = 0; s < 64; ++s) {
+        const auto sq = static_cast<Square>(s);
+        const int f = static_cast<int>(file_of(sq));
+        const int r = static_cast<int>(rank_of(sq));
         Bitboard attacks = 0ULL;
         for (int dr = -1; dr <= 1; ++dr) {
             for (int df = -1; df <= 1; ++df) {
@@ -120,11 +122,11 @@ consteval std::array<Bitboard, 64> build_king_attacks() noexcept {
                 const int nf = f + df;
                 const int nr = r + dr;
                 if (nf >= 0 && nf < 8 && nr >= 0 && nr < 8) {
-                    attacks |= 1ULL << static_cast<unsigned>((nr << 3) | nf);
+                    attacks |= square_bb(make_square(nf, nr));
                 }
             }
         }
-        table[static_cast<std::size_t>(s)] = attacks;
+        table[s] = attacks;
     }
     return table;
 }

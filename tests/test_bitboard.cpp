@@ -23,6 +23,9 @@ TEST(TypesTest, SquareHelpersAndParsing) {
     EXPECT_EQ(make_square(File::A, Rank::R1), Square::A1);
     EXPECT_EQ(make_square(File::E, Rank::R4), Square::E4);
     EXPECT_EQ(make_square(File::H, Rank::R8), Square::H8);
+    EXPECT_EQ(make_square(0, 0), Square::A1);
+    EXPECT_EQ(make_square(4, 3), Square::E4);
+    EXPECT_EQ(make_square(7, 7), Square::H8);
 
     EXPECT_EQ(file_of(Square::E4), File::E);
     EXPECT_EQ(rank_of(Square::E4), Rank::R4);

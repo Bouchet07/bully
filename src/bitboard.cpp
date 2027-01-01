@@ -19,7 +19,7 @@ namespace {
         int f = start_f + df;
         int r = start_r + dr;
         while (f >= 0 && f < 8 && r >= 0 && r < 8) {
-            const Bitboard target = 1ULL << static_cast<unsigned>((r << 3) | f);
+            const Bitboard target = square_bb(make_square(f, r));
             attacks |= target;
             if ((occupied & target) != 0ULL) {
                 break;

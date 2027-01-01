@@ -157,7 +157,7 @@ bool Position::set_fen(std::string_view fen) {
             if (p == Piece::None || file >= 8) {
                 return false;
             }
-            put_piece(p, make_square(static_cast<File>(file), static_cast<Rank>(rank)));
+            put_piece(p, make_square(file, rank));
             ++file;
         }
     }
@@ -239,7 +239,7 @@ std::string Position::to_fen() const {
     for (int r = 7; r >= 0; --r) {
         int empty = 0;
         for (int f = 0; f < 8; ++f) {
-            const Piece p = piece_on(make_square(static_cast<File>(f), static_cast<Rank>(r)));
+            const Piece p = piece_on(make_square(f, r));
             if (p == Piece::None) {
                 ++empty;
             } else {
@@ -290,7 +290,7 @@ std::string Position::pretty() const {
     for (int r = 7; r >= 0; --r) {
         out += std::format("{} |", r + 1);
         for (int f = 0; f < 8; ++f) {
-            const Piece p = piece_on(make_square(static_cast<File>(f), static_cast<Rank>(r)));
+            const Piece p = piece_on(make_square(f, r));
             const char ch = (p == Piece::None) ? ' ' : piece_to_char(p);
             out += std::format(" {} |", ch);
         }
